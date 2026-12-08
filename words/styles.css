@@ -923,7 +923,7 @@ body {
 
 .word-hero__face img {
   mix-blend-mode: normal;
-  filter: contrast(1.06) saturate(1.08) drop-shadow(0 20px 35px rgba(23, 23, 23, .14));
+  filter: drop-shadow(0 20px 35px rgba(23, 23, 23, .14));
 }
 
 .word-app {
@@ -991,7 +991,7 @@ textarea::placeholder {
 
 .btn-secondary:hover {
   color: var(--paper);
-  background: var(--ink);
+  background: var(--blue);
 }
 
 .btn-danger {
@@ -1012,7 +1012,7 @@ textarea::placeholder {
 
 .meaning-badge {
   color: var(--acid);
-  background: var(--ink);
+  background: var(--blue);
 }
 
 .learning-content {
@@ -1085,7 +1085,7 @@ textarea::placeholder {
 
 .word-footer {
   color: rgba(241, 238, 229, .46);
-  background: var(--ink);
+  background: var(--blue);
 }
 
 @media (max-width: 900px) {
