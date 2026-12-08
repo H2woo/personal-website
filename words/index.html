@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WordLab 单词实验室 — 刘海川的个人学习工具。">
+  <title>WORDLAB® — 单词实验室</title>
+  <link rel="icon" type="image/png" href="/assets/smiley-transparent.png">
+  <link rel="stylesheet" href="styles.css?v=20261208-light1">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="word-header">
+    <a class="word-brand" href="/" aria-label="返回刘海川个人网站">
+      <span class="word-brand__mark">WL</span>
+      <span class="word-brand__copy">
+        <strong>WORDLAB®</strong>
+        <small>A PERSONAL LEARNING TOOL</small>
+      </span>
+    </a>
+    <div class="word-header__status">
+      <span class="status-dot"></span>
+      PUBLIC DATABASE / 所有访客共享同一词库
+    </div>
+    <a class="back-link" href="/">← BACK TO LIU HAICHUAN</a>
+  </header>
+
+  <main>
+    <section class="word-hero">
+      <div class="word-hero__meta">
+        <span>EXPERIMENT / 04</span>
+        <span>VOCABULARY ACQUISITION SYSTEM</span>
+      </div>
+      <div class="word-hero__title">
+        <span class="word-kicker">WORDS BECOME MEMORIES</span>
+        <h1><span>WORD</span><span>LAB.</span></h1>
+      </div>
+      <div class="word-hero__intro">
+        <p>一个用来收集、拆解和记住英文单词的私人实验室。从词义、发音到语境，把陌生词汇变成自己的语言。</p>
+        <div class="word-hero__count">
+          <span>LIBRARY INDEX</span>
+          <strong><span id="wordCount">0</span><small> WORDS</small></strong>
+        </div>
+      </div>
+      <div class="word-hero__face" aria-hidden="true">
+        <img src="/assets/smiley-transparent.png" alt="">
+      </div>
+    </section>
+
+    <div class="word-ticker" aria-hidden="true">
+      <div class="word-ticker__track">
+        <span>READ / REPEAT / RECALL</span><i>✳</i>
+        <span>READ / REPEAT / RECALL</span><i>✳</i>
+        <span>READ / REPEAT / RECALL</span><i>✳</i>
+        <span>READ / REPEAT / RECALL</span><i>✳</i>
+      </div>
+    </div>
+
+    <section class="word-app">
+      <nav class="tabs" aria-label="单词实验室功能">
+        <button class="tab active" type="button" data-tab="learning">
+          <span>01</span> 学习模式
+        </button>
+        <button class="tab" type="button" data-tab="training">
+          <span>02</span> 训练模式
+        </button>
+        <button class="tab" type="button" data-tab="import">
+          <span>03</span> 导入单词
+        </button>
+      </nav>
+
+      <div class="word-panel">
+        <section id="learning" class="tab-content active">
+          <div id="learningInput" class="learning-input">
+            <div class="panel-heading">
+              <span class="panel-index">01 / DISCOVER</span>
+              <h2>今天想记住<br>哪个单词？</h2>
+            </div>
+            <div class="learning-input__body">
+              <p>输入一个单词，调取词库中的学习笔记；新词会通过公开词典生成基础学习材料。</p>
+              <div class="input-group">
+                <label class="sr-only" for="learnWordInput">输入英文单词</label>
+                <input type="text" id="learnWordInput" placeholder="TYPE A WORD..." autocomplete="off">
+                <button id="learnBtn" class="btn btn-primary" type="button">生成学习内容 ↗</button>
+              </div>
+              <span class="input-hint">TRY: EPHEMERAL / SONDER / VINDICATE</span>
+            </div>
+          </div>
+
+          <div id="learningContent" class="learning-content">
+            <div class="word-header-row">
+              <div>
+                <span class="panel-index">WORD NOTE</span>
+                <h2 id="learnWordTitle">单词</h2>
+                <span id="learnWordMeaning" class="meaning-badge"></span>
+              </div>
+              <button id="backToInput" class="btn btn-secondary" type="button">← 返回查询</button>
+            </div>
+            <div id="learnContentBody" class="learning-content__body"></div>
+          </div>
+        </section>
+
+        <section id="training" class="tab-content">
+          <div id="trainingStart" class="training-start">
+            <div class="panel-heading">
+              <span class="panel-index">02 / RECALL</span>
+              <h2>测试你真正<br>记住了多少。</h2>
+            </div>
+            <div class="training-start__body">
+              <p>随机抽取最多 10 个单词。选择正确的中文释义，把短期记忆变成长期记忆。</p>
+              <button id="startTrainingBtn" class="btn btn-primary" type="button">开始训练 ↗</button>
+            </div>
+          </div>
+
+          <div id="trainingQuiz" class="training-quiz">
+            <div class="quiz-progress">
+              <span>进度 <strong id="quizProgress">1/10</strong></span>
+              <span>得分 <strong id="quizScore">0</strong></span>
+            </div>
+            <div class="word-display">
+              <span class="word-label">SELECT THE CORRECT MEANING</span>
+              <span id="quizWord" class="word-text">单词</span>
+            </div>
+            <div class="options-area">
+              <div id="options" class="options"></div>
+              <div id="feedback" class="feedback" aria-live="polite"></div>
+            </div>
+            <button id="nextWordBtn" class="btn btn-primary next-btn" type="button">下一个单词 →</button>
+          </div>
+
+          <div id="trainingResult" class="training-result">
+            <span class="panel-index">SESSION COMPLETE</span>
+            <h2>训练完成</h2>
+            <div class="result-score"><span id="finalScore">0</span><small>/ 100</small></div>
+            <div class="result-stats">
+              <div class="stat">
+                <div class="stat-value" id="correctCount">0</div>
+                <div>正确</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value" id="wrongCount">0</div>
+                <div>错误</div>
+              </div>
+            </div>
+            <button id="retryTrainingBtn" class="btn btn-secondary" type="button">重新训练 ↻</button>
+          </div>
+        </section>
+
+        <section id="import" class="tab-content">
+          <div class="panel">
+            <div class="panel-heading">
+              <span class="panel-index">03 / LIBRARY</span>
+              <h2>建立自己的<br>词汇宇宙。</h2>
+            </div>
+            <div class="import-body">
+              <p>每行输入一个单词，格式为 <code>英文,中文</code>。词库保存在 Cloudflare 公共数据库中，所有访客共享；写入操作需要管理员口令。</p>
+              <textarea id="importArea" spellcheck="false" placeholder="ephemeral,短暂的&#10;sonder,偶然意识到他人也有复杂人生&#10;vindicate,证明正确"></textarea>
+              <div class="button-group">
+                <button id="importBtn" class="btn btn-primary" type="button">导入单词 ↗</button>
+                <button id="editBtn" class="btn btn-secondary" type="button">编辑词库</button>
+                <button id="clearBtn" class="btn btn-danger" type="button">清空词库</button>
+              </div>
+            </div>
+
+            <div id="editArea" class="edit-area">
+              <div class="edit-area__heading">
+                <h3>当前词库</h3>
+                <span>点击“编辑”可修改释义</span>
+              </div>
+              <div id="wordList" class="word-list"></div>
+              <div class="button-group">
+                <button id="saveEditBtn" class="btn btn-primary" type="button">保存修改</button>
+                <button id="cancelEditBtn" class="btn btn-secondary" type="button">取消</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="word-footer">
+    <a href="/">← LIU HAICHUAN / PORTFOLIO</a>
+    <span>WORDLAB® — PRIVATE VOCABULARY SYSTEM</span>
+    <span>© 2026</span>
+  </footer>
+
+  <script src="app.js?v=20261204-1"></script>
+</body>
+</html>
