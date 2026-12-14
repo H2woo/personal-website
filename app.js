@@ -18,24 +18,24 @@ const finePointer = window.matchMedia("(pointer: fine)").matches;
 const projects = {
   echo: {
     className: "echo",
-    title: "ECHO ATLAS",
+    title: "NINGBO TRAFFIC JUDGE",
     description:
-      "一个把环境声音转换成动态星图的生成式体验。观众的声音会成为坐标、色彩与运动轨迹，最终汇成一张只属于当下的数字地图。",
-    tags: ["ART DIRECTION", "CREATIVE CODE", "WEBGL", "SOUND"],
+      "面向交通执法现场的案件采集系统。将行驶证、驾驶证、身份证和执法文书进行 OCR、分类与字段提取，经过人工审核后映射到标准案件模板并导出文档。",
+    tags: ["FASTAPI", "REACT", "OCR", "MYSQL"],
   },
   soft: {
     className: "soft",
-    title: "SOFT ERROR",
+    title: "XIAOZHI LIVE2D",
     description:
-      "为独立创意团队设计的品牌与数字体验。用偶尔出错、偶尔笨拙的视觉语言，讨论技术时代里那些柔软而真实的人性。",
-    tags: ["VISUAL IDENTITY", "UI DESIGN", "MOTION", "ART DIRECTION"],
+      "基于小智语音链路的 Live2D 数字人测试模块。包含模型切换、语音口型驱动、OTA 连接、唤醒词、MCP 工具配置与实时事件桥。",
+    tags: ["LIVE2D", "WEBSOCKET", "WAKE WORD", "MCP"],
   },
   after: {
     className: "after",
-    title: "AFTERGLOW LAB",
+    title: "AI COVER LAB",
     description:
-      "面向 AI 创作工作流的实验性产品原型。复杂任务被组织成可感知、可调整的视觉过程，让等待和生成也成为一种体验。",
-    tags: ["PRODUCT DESIGN", "AI PROTOTYPE", "UX", "DESIGN SYSTEM"],
+      "从人声分离到声音转换的翻唱学习流程：使用 MSST 提取干声、Seed-VC 推理目标音色，再在 Adobe Audition 中分层处理并完成混音。",
+    tags: ["MSST", "SEED-VC", "ADOBE AUDITION", "AUDIO"],
   },
 };
 
@@ -215,6 +215,8 @@ function closeProject() {
 }
 
 function setupProjectModal() {
+  if (!projectModal || !modalClose || !modalVisual) return;
+
   document.querySelectorAll("[data-project]").forEach((button) => {
     button.addEventListener("click", () => openProject(button.dataset.project));
   });

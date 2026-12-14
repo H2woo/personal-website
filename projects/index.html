@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="刘海川的六个项目：交通执法 OCR 案件系统、小智 Live2D 数字人、小智 Agent 配置与烧录、深度学习、机械手建模与第二组模型研究。">
+  <title>精选项目 — LIU HAICHUAN®</title>
+  <link rel="icon" type="image/png" href="/assets/smiley-transparent.png">
+  <link rel="stylesheet" href="/styles.css?v=20261215-pages2">
+  <link rel="stylesheet" href="/pages.css?v=20261215-pages2">
+</head>
+<body class="inner-page">
+  <div class="noise" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="cursor cursor--dot" aria-hidden="true"></div>
+  <div class="cursor cursor--ring" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="返回刘海川个人网站首页">
+      <span class="brand__mark">LHC</span>
+      <span class="brand__text">LIU HAICHUAN®<br>PORTFOLIO / 2026</span>
+    </a>
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a href="/about/">简介</a>
+      <a href="/projects/" aria-current="page">作品 <sup>06</sup></a>
+      <a href="/sports/">运动</a>
+      <a href="/ai-covers/">AI 翻唱</a>
+      <a href="/contact/">联系</a>
+    </nav>
+    <div class="header-status"><span class="status-dot"></span>SELECTED BUILDS / 06</div>
+    <button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>
+  </header>
+
+  <main class="inner-main">
+    <section class="page-hero" data-ghost="WORK" style="--page-accent:#cfe7ff">
+      <div class="page-hero__content">
+        <span class="page-hero__label">03 / SELECTED PROJECTS</span>
+        <h1><span class="outline">THINGS I</span><span class="accent">BUILT.</span></h1>
+      </div>
+      <div class="page-hero__aside">
+        <p>六个项目横跨 OCR 与全栈系统、实时数字人、Agent 设备、深度学习、三维建模与 AI 音频。这里既放已经运行的作品，也放仍在等待模型的真实进度。</p>
+        <div class="page-hero__number"><strong>06</strong><small>PROJECTS<br>2025 — 2026</small></div>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="projects-summary reveal">
+        <span>INDEX / SIX SELECTED BUILDS</span>
+        <span>保持真实来源，不为未完成项目虚构结果</span>
+      </div>
+
+      <div class="project-showcase" id="projects-index">
+        <article class="project-tile project-tile--feature project-tile--traffic reveal">
+          <div class="project-tile__visual">
+            <img src="/assets/projects/traffic-judge.webp" alt="宁波交通执法案件采集系统表单界面截图" loading="lazy">
+            <span class="project-tile__number">01</span>
+            <span class="project-tile__status">DEPLOYED CASE SYSTEM</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">OCR / DOCUMENT INTELLIGENCE / FULL-STACK</span>
+            <h2>宁波交通执法案件系统</h2>
+            <p>把执法现场的证件、检测单、现场笔录和图片整理成结构化案件信息。系统先完成 OCR、材料分类和字段提取，再由执法人员审核，最后映射到标准案件模板并导出表格与文书。</p>
+            <div class="project-tile__tags">
+              <span>FASTAPI</span><span>REACT + ANT DESIGN</span><span>MYSQL</span><span>MINIO</span><span>RAPIDOCR / PADDLEOCR</span><span>64-COLUMN TEMPLATE</span>
+            </div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">OCR · 字段结构 · 前后端流程 · 模板输出</span>
+              <a class="project-link" href="https://gitee.com/zhangzibao/ningbo_traffic_judge" target="_blank" rel="noopener noreferrer">查看 Gitee 项目</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-tile project-tile--digital reveal">
+          <div class="project-tile__visual">
+            <img src="/assets/projects/digital-human.webp" alt="小智 Live2D 数字人项目的粉色卧室背景资源" loading="lazy">
+            <span class="project-tile__number">02</span>
+            <span class="character-badge">LIVE2D<br>×<br>VOICE</span>
+            <span class="project-tile__status">RUNNABLE PROTOTYPE</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">DIGITAL HUMAN / LIVE2D / REAL-TIME VOICE</span>
+            <h2>小智语音 Live2D 数字人</h2>
+            <p>对“小智”语音链路进行 Live2D 角色换皮与交互整合。项目包含 PIXI + Cubism 模型加载、多模型切换、语音音量与口型驱动、OTA 连接、WebSocket 代理、唤醒词事件桥及 MCP 工具配置界面。</p>
+            <div class="project-tile__tags"><span>PIXIJS</span><span>LIVE2D CUBISM 4</span><span>WEBSOCKET</span><span>WAKE WORD</span><span>MCP</span></div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">模型换皮 · 前端交互 · 语音链路整合</span>
+              <span class="project-link project-link--disabled">本地原型 / 未公开仓库</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-tile reveal">
+          <div class="project-tile__visual">
+            <div class="agent-mock" aria-label="小智智能体配置与烧录流程示意">
+              <div class="agent-node"><span>STEP 01</span><strong>配置 Agent</strong></div>
+              <div class="agent-node"><span>STEP 02</span><strong>绑定设备</strong></div>
+              <div class="agent-node"><span>STEP 03</span><strong>烧录联动</strong></div>
+            </div>
+            <span class="project-tile__number">03</span>
+            <span class="project-tile__status">AGENT + DEVICE</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">AGENT CONFIGURATION / DEVICE FLASHING</span>
+            <h2>小智智能体配置与烧录</h2>
+            <p>围绕小智控制台完成 Agent 人设、能力与设备连接的配置，并整理设备激活、OTA 地址配置、固件烧录和联调流程。网页只展示脱敏后的步骤，公开版本不包含账号、激活码或设备密钥。</p>
+            <div class="project-tile__tags"><span>XIAOZHI.ME</span><span>OTA</span><span>DEVICE ACTIVATION</span><span>FLASHING</span></div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">Agent 配置 · 固件流程 · 设备联调</span>
+              <a class="project-link" href="https://xiaozhi.me/console/agents" target="_blank" rel="noopener noreferrer">打开小智控制台</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-tile project-tile--feature reveal">
+          <div class="project-tile__visual">
+            <div class="neural-mock" aria-label="神经网络与强化学习示意图">
+              <svg viewBox="0 0 900 420" role="img" aria-label="多层神经网络节点连接图">
+                <defs><linearGradient id="nn-bg" x1="0" x2="1"><stop offset="0" stop-color="#3349d8"/><stop offset="1" stop-color="#7cffaf"/></linearGradient></defs>
+                <g stroke="#171717" stroke-opacity=".22" stroke-width="2">
+                  <path d="M110 80 L290 45 M110 80 L290 150 M110 80 L290 260 M110 210 L290 45 M110 210 L290 150 M110 210 L290 260 M110 340 L290 150 M110 340 L290 260"/>
+                  <path d="M290 45 L480 110 M290 45 L480 220 M290 150 L480 110 M290 150 L480 220 M290 150 L480 330 M290 260 L480 110 M290 260 L480 220 M290 260 L480 330"/>
+                  <path d="M480 110 L690 75 M480 110 L690 210 M480 220 L690 75 M480 220 L690 210 M480 220 L690 345 M480 330 L690 210 M480 330 L690 345"/>
+                  <path d="M690 75 L825 190 M690 210 L825 190 M690 345 L825 190"/>
+                </g>
+                <g fill="#ffe400" stroke="#171717" stroke-width="3">
+                  <circle cx="110" cy="80" r="23"/><circle cx="110" cy="210" r="23"/><circle cx="110" cy="340" r="23"/>
+                  <circle cx="290" cy="45" r="23"/><circle cx="290" cy="150" r="23"/><circle cx="290" cy="260" r="23"/>
+                </g>
+                <g fill="#f1eee5" stroke="#171717" stroke-width="3">
+                  <circle cx="480" cy="110" r="23"/><circle cx="480" cy="220" r="23"/><circle cx="480" cy="330" r="23"/>
+                  <circle cx="690" cy="75" r="23"/><circle cx="690" cy="210" r="23"/><circle cx="690" cy="345" r="23"/>
+                </g>
+                <circle cx="825" cy="190" r="36" fill="url(#nn-bg)" stroke="#171717" stroke-width="4"/>
+                <text x="825" y="198" text-anchor="middle" font-family="Consolas,monospace" font-size="20" font-weight="800" fill="#f1eee5">π</text>
+              </svg>
+            </div>
+            <span class="project-tile__number">04</span>
+            <span class="project-tile__status">LEARNING BY CODE</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">NEURAL NETWORKS / COMPUTER VISION / PPO</span>
+            <h2>深度学习与强化学习入门</h2>
+            <p>一个从代码理解模型的学习仓库：包含简单的神经网络视觉识别练习，以及 PPO 强化学习入门。重点在于亲手搭建输入、网络、损失、训练与评估流程，而不是只调用现成工具。</p>
+            <div class="project-tile__tags"><span>PYTORCH</span><span>NEURAL NETWORK</span><span>VISION RECOGNITION</span><span>PPO</span><span>REINFORCEMENT LEARNING</span></div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">模型原理 · 训练脚本 · 学习记录</span>
+              <a class="project-link" href="https://github.com/H2woo/deeplearning" target="_blank" rel="noopener noreferrer">查看 GitHub 仓库</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-tile reveal">
+          <div class="project-tile__visual">
+            <div class="model-mock">
+              <span class="model-mock__label">PROJECT 05 / 3DM PENDING</span>
+              <svg viewBox="0 0 620 380" role="img" aria-label="机械手建模线框占位图">
+                <g fill="none" stroke="#171717" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M190 340 L235 220 L320 172 L454 178 L512 228 L468 286 L348 288 L314 350 Z"/>
+                  <path d="M320 172 L375 82 L435 65 L467 112 L413 191"/>
+                  <path d="M245 208 L190 123 L131 112 L96 153 L155 231"/>
+                  <path d="M376 82 L341 31 L383 14 L423 47 L435 65"/>
+                  <path d="M245 208 L283 126 L240 91 L191 123"/>
+                  <circle cx="350" cy="232" r="24"/><circle cx="419" cy="225" r="18"/><circle cx="285" cy="240" r="18"/>
+                </g>
+                <g fill="#3349d8" stroke="#171717" stroke-width="4">
+                  <circle cx="350" cy="232" r="23"/><circle cx="419" cy="225" r="17"/><circle cx="285" cy="240" r="17"/>
+                </g>
+              </svg>
+            </div>
+            <span class="project-tile__number">05</span>
+            <span class="project-tile__status">MODEL IN PROGRESS</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">SOLIDWORKS / MECHANICAL HAND</span>
+            <h2>机械手 SW 建模</h2>
+            <p>机械手结构的三维建模项目，目前已完成页面结构与展示位置预留，等待后续提供 3DM 模型后补充渲染视角、关键结构说明和模型文件下载。</p>
+            <div class="project-tile__tags"><span>SOLIDWORKS</span><span>MECHANICAL DESIGN</span><span>3D MODEL</span></div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">三维结构 · 机械手 · 建模过程</span>
+              <span class="project-link project-link--disabled">等待 3DM 模型</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="project-tile reveal">
+          <div class="project-tile__visual">
+            <div class="model-mock model-mock--blue">
+              <span class="model-mock__label">PROJECT 06 / 3DM PENDING</span>
+              <svg viewBox="0 0 620 380" role="img" aria-label="第二组模型研究线框占位图">
+                <g fill="none" stroke="#171717" stroke-width="5" stroke-linejoin="round">
+                  <path d="M168 122 L365 62 L516 143 L318 216 Z"/>
+                  <path d="M168 122 L318 216 L318 350 L168 258 Z"/>
+                  <path d="M318 216 L516 143 L516 270 L318 350 Z"/>
+                  <path d="M233 143 L419 87 L460 111 L280 173 Z"/>
+                  <ellipse cx="416" cy="112" rx="54" ry="30" transform="rotate(-17 416 112)"/>
+                  <path d="M362 98 L362 156 M416 82 L416 142 M470 68 L470 126"/>
+                </g>
+                <g fill="#ffe400" stroke="#171717" stroke-width="4">
+                  <circle cx="318" cy="216" r="24"/><circle cx="516" cy="143" r="21"/><circle cx="168" cy="122" r="21"/>
+                </g>
+              </svg>
+            </div>
+            <span class="project-tile__number">06</span>
+            <span class="project-tile__status">MODEL IN PROGRESS</span>
+          </div>
+          <div class="project-tile__body">
+            <span class="project-tile__eyebrow">3D MODEL / SECOND STUDY</span>
+            <h2>第二组模型研究</h2>
+            <p>第二个三维模型项目的预留展示位。由于项目具体名称、用途和模型文件尚未提供，目前保留中性的研究占位，不会提前编造功能或成果。</p>
+            <div class="project-tile__tags"><span>3DM</span><span>3D STUDY</span><span>TO BE DEFINED</span></div>
+            <div class="project-tile__footer">
+              <span class="project-tile__role">模型展示 · 设计说明 · 待定</span>
+              <span class="project-link project-link--disabled">等待项目资料</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer inner-footer">
+    <span>© 2026 LIU HAICHUAN STUDIO</span>
+    <span>DESIGNED WITH CURIOSITY &amp; CAFFEINE</span>
+    <span><a href="/sports/">SPORTS &amp; LIFE →</a></span>
+  </footer>
+  <script src="/app.js?v=20261215-pages2"></script>
+</body>
+</html>

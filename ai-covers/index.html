@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="刘海川的 AI 翻唱学习项目：MSST 提取干声、Seed-VC 推理与 Adobe Audition 分层混音。">
+  <title>AI 翻唱实验室 — LIU HAICHUAN®</title>
+  <link rel="icon" type="image/png" href="/assets/smiley-transparent.png">
+  <link rel="stylesheet" href="/styles.css?v=20261215-pages2">
+  <link rel="stylesheet" href="/pages.css?v=20261215-pages2">
+</head>
+<body class="inner-page">
+  <div class="noise" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="cursor cursor--dot" aria-hidden="true"></div>
+  <div class="cursor cursor--ring" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="返回刘海川个人网站首页">
+      <span class="brand__mark">LHC</span><span class="brand__text">LIU HAICHUAN®<br>PORTFOLIO / 2026</span>
+    </a>
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a href="/about/">简介</a><a href="/projects/">作品 <sup>06</sup></a><a href="/sports/">运动</a><a href="/ai-covers/" aria-current="page">AI 翻唱</a><a href="/contact/">联系</a>
+    </nav>
+    <div class="header-status"><span class="status-dot"></span>AUDIO LAB / IN PROGRESS</div>
+    <button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>
+  </header>
+
+  <main class="inner-main">
+    <section class="page-hero" data-ghost="VOX" style="--page-accent:#ffc3b7">
+      <div class="page-hero__content">
+        <span class="page-hero__label">05 / AI COVER LAB</span>
+        <h1><span class="outline">BORROW A</span><span class="accent">VOICE.</span></h1>
+      </div>
+      <div class="page-hero__aside">
+        <p>这是一个从零学习 AI 翻唱的工作流实验：先把人声和伴奏分开，再提取干声、推理目标音色，最后把每一层音乐重新组织成完整作品。</p>
+        <div class="page-hero__number"><strong>04</strong><small>PIPELINE STEPS<br>MSST → SEED-VC → AU</small></div>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="page-section__head reveal">
+        <div><span class="section-kicker">PIPELINE / 制作链路</span><h2>把声音拆开，<br>再重新叠起来。</h2></div>
+        <p>目前处在工具学习和流程练习阶段。网站先完整展示方法与每一步的职责，待音频样例、素材授权与作品说明准备好后再加入可播放的作品对比。</p>
+      </div>
+
+      <div class="cover-pipeline" id="pipeline">
+        <article class="cover-step reveal">
+          <div class="cover-step__number"><span>STEP 01</span><span>SOURCE</span></div>
+          <div><h3>MSST</h3><p>使用 MSST 对原始歌曲做声源分离，提取人声干声与伴奏层。干净的输入决定了后续转换和混音的上限。</p></div>
+        </article>
+        <article class="cover-step reveal">
+          <div class="cover-step__number"><span>STEP 02</span><span>CONVERT</span></div>
+          <div><h3>SEED-VC</h3><p>将提取出的干声送入 Seed-VC 推理流程，在保留演唱旋律与节奏的同时，把音色转换到目标声音。</p></div>
+        </article>
+        <article class="cover-step reveal">
+          <div class="cover-step__number"><span>STEP 03</span><span>LAYERS</span></div>
+          <div><h3>ALIGN</h3><p>把转换后的主唱、原伴奏和可能需要的和声、叠唱层重新对齐，确认每层音量与空间位置。</p></div>
+        </article>
+        <article class="cover-step reveal">
+          <div class="cover-step__number"><span>STEP 04</span><span>MIX</span></div>
+          <div><h3>ADOBE AU</h3><p>使用 Adobe Audition 完成降噪、均衡、动态、混响、声像和多轨叠加，导出最终翻唱版本。</p></div>
+        </article>
+      </div>
+
+      <div class="waveform reveal" aria-label="音频波形装饰">
+        <i style="--h:24%"></i><i style="--h:48%"></i><i style="--h:72%"></i><i style="--h:38%"></i><i style="--h:86%"></i><i style="--h:54%"></i><i style="--h:32%"></i><i style="--h:64%"></i><i style="--h:92%"></i><i style="--h:44%"></i><i style="--h:76%"></i><i style="--h:58%"></i><i style="--h:28%"></i><i style="--h:82%"></i><i style="--h:50%"></i><i style="--h:68%"></i><i style="--h:94%"></i><i style="--h:42%"></i><i style="--h:74%"></i><i style="--h:36%"></i><i style="--h:62%"></i><i style="--h:88%"></i><i style="--h:46%"></i><i style="--h:70%"></i><i style="--h:30%"></i><i style="--h:56%"></i><i style="--h:80%"></i><i style="--h:40%"></i><i style="--h:66%"></i><i style="--h:26%"></i>
+      </div>
+    </section>
+
+    <section class="page-section page-section--coral">
+      <div class="cover-workflow">
+        <div class="reveal">
+          <span class="section-kicker">WHAT I’M LEARNING / 正在练习</span>
+          <h2>不只是换个声音，<br>而是理解整首歌。</h2>
+        </div>
+        <div class="page-section__copy reveal">
+          <p>翻唱流程里真正花时间的往往不是点击一次推理，而是检查分离是否残留串音、转换后的节奏是否自然、齿音和气息是否被过度处理，以及主唱能不能在伴奏中保持清楚的位置。</p>
+          <p>我会把每次实验的参数、失败原因和最终混音选择记录下来，逐步建立一套可复用的个人工作流。</p>
+          <div class="cover-note" style="margin-top:28px"><strong>使用边界：</strong>仅用于个人学习与流程练习。公开发布翻唱前，需要确认原曲伴奏、歌词、目标音色及声音授权的使用许可，不把可推理等同于可以公开传播。</div>
+          <span class="page-note" style="margin-top:26px">AUDIO SAMPLES / 音频作品待上传与授权确认</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer inner-footer">
+    <span>© 2026 LIU HAICHUAN STUDIO</span><span>MSST / SEED-VC / ADOBE AUDITION</span><span><a href="/contact/">GET IN TOUCH →</a></span>
+  </footer>
+  <script src="/app.js?v=20261215-pages2"></script>
+</body>
+</html>
