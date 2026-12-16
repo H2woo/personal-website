@@ -91,10 +91,9 @@
   }
 
   function initMechanicalViewer(card) {
-    const shell = card.querySelector(".mechanical-card");
-    const modelCanvas = card.querySelector("#mechanical-canvas");
-    const hintText = card.querySelector(".mechanical-card__hint span");
-    if (!shell || !modelCanvas) return;
+    const stageEl = card.querySelector(".showcase-card__stage--mechanical");
+    const modelCanvas = card.querySelector(".mechanical-canvas");
+    if (!stageEl || !modelCanvas) return;
 
     let context = null;
     try {
@@ -114,11 +113,15 @@
         uniform mat4 uProjection;
         uniform mat4 uModelView;
         uniform mat3 uNormalMatrix;
+        uniform float uMirror;
         varying vec3 vNormal;
         varying vec3 vViewPosition;
         void main() {
           vec4 modelViewPosition = uModelView * vec4(aPosition, 1.0);
-          vNormal = normalize(uNormalMatrix * aNormal);
+          modelViewPosition.x *= uMirror;
+          vec3 transformedNormal = uNormalMatrix * aNormal;
+          transformedNormal.x *= uMirror;
+          vNormal = normalize(transformedNormal);
           vViewPosition = -modelViewPosition.xyz;
           gl_Position = uProjection * modelViewPosition;
         }
@@ -180,6 +183,7 @@
         modelView: context.getUniformLocation(program, "uModelView"),
         normalMatrix: context.getUniformLocation(program, "uNormalMatrix"),
         baseColor: context.getUniformLocation(program, "uBaseColor"),
+        mirror: context.getUniformLocation(program, "uMirror"),
       };
 
       const state = {
@@ -192,22 +196,22 @@
         velocityX: 0,
         velocityY: 0,
         velocityZ: 0,
-        dragging: false,
-        activeDrag: false,
-        pointerId: null,
-        lastPointerX: 0,
-        lastPointerY: 0,
-        dragDistance: 0,
-        returnDelay: 0,
-        returning: false,
+        pointerActive: false,
+        keyboardUntil: 0,
         lastFrame: performance.now(),
+        visible: true,
       };
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+          state.visible = entries[0].isIntersecting;
+        }, { rootMargin: "120px" }).observe(card);
+      }
 
-      const viewMatrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -2.3, 1]);
+      const viewMatrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -3.0, 1]);
       let projectionMatrix = mechanicalMatrixIdentity();
 
       function resizeModelCanvas() {
-        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
+        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5);
         const width = Math.max(1, Math.round(modelCanvas.clientWidth * pixelRatio));
         const height = Math.max(1, Math.round(modelCanvas.clientHeight * pixelRatio));
         if (modelCanvas.width !== width || modelCanvas.height !== height) {
@@ -221,24 +225,21 @@
       function drawMechanicalModel(now) {
         const delta = Math.min((now - state.lastFrame) / 1000, 0.05);
         state.lastFrame = now;
-        state.velocityX += ((state.targetX - state.rotationX) * 14 - state.velocityX * 7.4) * delta;
-        state.velocityY += ((state.targetY - state.rotationY) * 14 - state.velocityY * 7.4) * delta;
-        state.velocityZ += ((state.targetZ - state.rotationZ) * 18 - state.velocityZ * 9.2) * delta;
+        if (!state.visible) return;
+
+        const followingPointer = state.pointerActive || now < state.keyboardUntil;
+        if (!followingPointer) {
+          state.targetX = Math.sin(now / 3600) * 0.045;
+          state.targetY = Math.sin(now / 2600) * 0.16;
+          state.targetZ = Math.sin(now / 4300) * 0.02;
+        }
+
+        state.velocityX += ((state.targetX - state.rotationX) * 24 - state.velocityX * 8.6) * delta;
+        state.velocityY += ((state.targetY - state.rotationY) * 24 - state.velocityY * 8.6) * delta;
+        state.velocityZ += ((state.targetZ - state.rotationZ) * 26 - state.velocityZ * 9.4) * delta;
         state.rotationX += state.velocityX * delta;
         state.rotationY += state.velocityY * delta;
         state.rotationZ += state.velocityZ * delta;
-
-        if (!state.dragging) {
-          if (state.returnDelay > 0) {
-            state.returnDelay = Math.max(0, state.returnDelay - delta);
-          } else if (!state.returning) {
-            const fullTurn = Math.PI * 2;
-            state.targetX = 0;
-            state.targetZ = 0;
-            state.targetY = Math.round(state.rotationY / fullTurn) * fullTurn;
-            state.returning = true;
-          }
-        }
 
         const modelMatrix = mechanicalRotationMatrix(state.rotationX, state.rotationY, state.rotationZ);
         const modelViewMatrix = mechanicalMatrixMultiply(viewMatrix, modelMatrix);
@@ -255,12 +256,15 @@
         context.depthFunc(context.LEQUAL);
         context.enable(context.CULL_FACE);
         context.cullFace(context.BACK);
+        /* The model is mirrored on X, which reverses triangle winding. */
+        context.frontFace(context.CW);
         context.disable(context.BLEND);
         context.useProgram(program);
         context.uniformMatrix4fv(locations.projection, false, projectionMatrix);
         context.uniformMatrix4fv(locations.modelView, false, modelViewMatrix);
         context.uniformMatrix3fv(locations.normalMatrix, false, normalMatrix);
         context.uniform3f(locations.baseColor, 0.095, 0.49, 0.55);
+        context.uniform1f(locations.mirror, -1);
 
         context.bindBuffer(context.ARRAY_BUFFER, positionBuffer);
         context.enableVertexAttribArray(locations.position);
@@ -272,85 +276,41 @@
         context.drawElements(context.TRIANGLES, mesh.indexCount, context.UNSIGNED_SHORT, 0);
       }
 
-      modelCanvas.addEventListener("pointerdown", (event) => {
-        if (event.button !== 0 && event.pointerType === "mouse") return;
-        state.dragging = true;
-        state.activeDrag = false;
-        state.pointerId = event.pointerId;
-        state.lastPointerX = event.clientX;
-        state.lastPointerY = event.clientY;
-        state.dragDistance = 0;
-        state.velocityX = 0;
-        state.velocityY = 0;
-        state.velocityZ = 0;
-        state.targetX = state.rotationX;
-        state.targetY = state.rotationY;
-        state.targetZ = state.rotationZ;
-        state.returnDelay = 0;
-        state.returning = false;
-        delete card.dataset.modelDragged;
-        try {
-          modelCanvas.setPointerCapture(event.pointerId);
-        } catch (error) {
-          // Pointer capture is optional in older browsers.
-        }
-      });
-
-      modelCanvas.addEventListener("pointermove", (event) => {
-        if (!state.dragging || event.pointerId !== state.pointerId) return;
-        const movementX = event.clientX - state.lastPointerX;
-        const movementY = event.clientY - state.lastPointerY;
-        state.lastPointerX = event.clientX;
-        state.lastPointerY = event.clientY;
-        state.dragDistance += Math.hypot(movementX, movementY);
-        if (!state.activeDrag && state.dragDistance > 4) {
-          state.activeDrag = true;
-          card.classList.add("is-dragging-model");
-          modelCanvas.classList.add("is-dragging");
-          if (hintText) hintText.textContent = "ROTATING 360°";
-        }
-        if (!state.activeDrag) return;
-        state.targetY -= movementX * 0.0125;
-        state.targetX = Math.max(-0.58, Math.min(0.58, state.targetX + movementY * 0.0065));
-        state.targetZ = Math.max(-0.14, Math.min(0.14, state.targetZ + movementX * 0.001 + movementY * 0.0012));
-      });
-
-      function finishModelPointer(event) {
-        if (!state.dragging || event.pointerId !== state.pointerId) return;
-        const wasActiveDrag = state.activeDrag;
-        state.dragging = false;
-        state.activeDrag = false;
-        state.pointerId = null;
-        card.classList.remove("is-dragging-model");
-        modelCanvas.classList.remove("is-dragging");
-        if (hintText) hintText.textContent = "DRAG TO ROTATE";
-        if (state.dragDistance > 6) card.dataset.modelDragged = "true";
-        state.returnDelay = wasActiveDrag ? 0.72 : 0.08;
-        state.returning = false;
-        try {
-          if (modelCanvas.hasPointerCapture(event.pointerId)) modelCanvas.releasePointerCapture(event.pointerId);
-        } catch (error) {
-          // Ignore browsers that automatically release capture.
-        }
-        window.setTimeout(() => {
-          if (card.dataset.modelDragged === "true") delete card.dataset.modelDragged;
-        }, 90);
+      function aimModelAt(clientX, clientY) {
+        const bounds = stageEl.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const normalizedX = Math.max(-1, Math.min(1, ((clientX - bounds.left) / bounds.width) * 2 - 1));
+        const normalizedY = Math.max(-1, Math.min(1, ((clientY - bounds.top) / bounds.height) * 2 - 1));
+        state.pointerActive = true;
+        state.targetY = normalizedX * 0.82;
+        state.targetX = normalizedY * 0.36;
+        state.targetZ = normalizedX * -0.05;
       }
 
-      modelCanvas.addEventListener("pointerup", finishModelPointer);
-      modelCanvas.addEventListener("pointercancel", finishModelPointer);
-      modelCanvas.addEventListener("lostpointercapture", finishModelPointer);
+      card.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        aimModelAt(event.clientX, event.clientY);
+      });
 
-      modelCanvas.addEventListener("keydown", (event) => {
+      card.addEventListener("pointerleave", () => {
+        state.pointerActive = false;
+      });
+
+      card.addEventListener("pointercancel", () => {
+        state.pointerActive = false;
+      });
+
+      card.addEventListener("keydown", (event) => {
+        if (event.target !== card) return;
         const key = event.key.toLowerCase();
         if (!["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key)) return;
         event.preventDefault();
-        state.returning = false;
-        state.returnDelay = 0.6;
-        if (key === "arrowleft") state.targetY -= 0.24;
-        if (key === "arrowright") state.targetY += 0.24;
-        if (key === "arrowup") state.targetX = Math.max(-0.58, state.targetX - 0.16);
-        if (key === "arrowdown") state.targetX = Math.min(0.58, state.targetX + 0.16);
+        state.pointerActive = false;
+        state.keyboardUntil = performance.now() + 1800;
+        if (key === "arrowleft") state.targetY = Math.max(-1.05, state.rotationY - 0.26);
+        if (key === "arrowright") state.targetY = Math.min(1.05, state.rotationY + 0.26);
+        if (key === "arrowup") state.targetX = Math.max(-0.5, state.rotationX - 0.16);
+        if (key === "arrowdown") state.targetX = Math.min(0.5, state.rotationX + 0.16);
       });
 
       function renderMechanicalModel(now) {
@@ -364,46 +324,793 @@
       document.documentElement.dataset.mechanicalModelReady = "true";
     } catch (error) {
       console.warn("Mechanical 3D viewer switched to static fallback.", error);
-      shell.classList.add("is-static");
+      card.classList.add("is-static");
       if (context) {
         context.getExtension("WEBGL_lose_context")?.loseContext();
       }
     }
   }
 
-  function initMechanicalCard() {
-    const card = document.querySelector(".project--mechanical");
-    if (!card) return;
 
-    initMechanicalViewer(card);
-    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function decodeXiaozhiMesh(encoded) {
+    const binary = window.atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    const buffer = bytes.buffer;
+    const header = new DataView(buffer);
+    if (header.getUint32(0, true) !== 0x534d5a58 || header.getUint32(4, true) !== 1) {
+      throw new Error("Invalid Xiaozhi mesh data");
+    }
+    const vertexCount = header.getUint32(8, true);
+    const indexCount = header.getUint32(12, true);
+    const materialCount = header.getUint32(16, true);
+    const positionsOffset = header.getUint32(20, true);
+    const normalsOffset = header.getUint32(24, true);
+    const indicesOffset = header.getUint32(28, true);
+    const size = [
+      header.getFloat32(32, true),
+      header.getFloat32(36, true),
+      header.getFloat32(40, true),
+    ];
+    const materials = [];
+    let cursor = 44;
+    for (let index = 0; index < materialCount; index += 1) {
+      materials.push({
+        color: [
+          header.getFloat32(cursor, true),
+          header.getFloat32(cursor + 4, true),
+          header.getFloat32(cursor + 8, true),
+        ],
+        start: 0,
+        count: 0,
+      });
+      cursor += 12;
+    }
+    for (let index = 0; index < materialCount; index += 1) {
+      materials[index].start = header.getUint32(cursor, true);
+      materials[index].count = header.getUint32(cursor + 4, true);
+      cursor += 8;
+    }
+    return {
+      positions: new Uint16Array(buffer, positionsOffset, vertexCount * 3),
+      normals: new Int8Array(buffer, normalsOffset, vertexCount * 3),
+      indices: new Uint16Array(buffer, indicesOffset, indexCount),
+      materials,
+      size,
+    };
+  }
 
-    card.addEventListener("click", (event) => {
-      if (card.dataset.modelDragged === "true") {
-        delete card.dataset.modelDragged;
+  function initModelViewer(card) {
+    const stageEl = card.querySelector(".showcase-card__stage--model");
+    const modelCanvas = card.querySelector(".model-canvas");
+    if (!stageEl || !modelCanvas) return;
+
+    let context = null;
+    try {
+      context = modelCanvas.getContext("webgl", {
+        alpha: true,
+        antialias: true,
+        depth: true,
+        premultipliedAlpha: true,
+        powerPreference: "high-performance",
+      });
+      if (!context || !window.XIAOZHI_MESH_DATA) throw new Error("WebGL or Xiaozhi mesh data unavailable");
+
+      const vertexSource = `
+        precision highp float;
+        attribute vec3 aPosition;
+        attribute vec3 aNormal;
+        uniform mat4 uProjection;
+        uniform mat4 uModelView;
+        uniform mat3 uNormalMatrix;
+        uniform vec3 uSize;
+        varying vec3 vNormal;
+        varying vec3 vViewPosition;
+        void main() {
+          vec3 scaled = (aPosition - 0.5) * uSize;
+          vec4 modelViewPosition = uModelView * vec4(scaled, 1.0);
+          vNormal = normalize(uNormalMatrix * aNormal);
+          vViewPosition = -modelViewPosition.xyz;
+          gl_Position = uProjection * modelViewPosition;
+        }
+      `;
+      const fragmentSource = `
+        precision highp float;
+        uniform vec3 uBaseColor;
+        varying vec3 vNormal;
+        varying vec3 vViewPosition;
+        void main() {
+          vec3 normal = normalize(vNormal);
+          vec3 viewDirection = normalize(vViewPosition);
+          vec3 keyLight = normalize(vec3(0.42, 0.74, 0.62));
+          vec3 fillLight = normalize(vec3(-0.72, 0.18, 0.5));
+          vec3 rimLight = normalize(vec3(0.08, -0.42, -0.72));
+          float keyDiffuse = max(dot(normal, keyLight), 0.0);
+          float fillDiffuse = max(dot(normal, fillLight), 0.0);
+          float hemisphere = 0.5 + 0.5 * normal.y;
+          vec3 ambient = mix(vec3(0.24, 0.22, 0.24), vec3(0.86, 0.85, 0.82), hemisphere) * 0.46;
+          vec3 light = ambient + vec3(1.0, 0.985, 0.96) * keyDiffuse * 0.82 + vec3(0.66, 0.78, 0.9) * fillDiffuse * 0.22;
+          vec3 color = uBaseColor * light;
+          float keySpecular = pow(max(dot(normal, normalize(keyLight + viewDirection)), 0.0), 44.0) * 0.26;
+          float fillSpecular = pow(max(dot(normal, normalize(fillLight + viewDirection)), 0.0), 22.0) * 0.06;
+          float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 3.0) * 0.1;
+          color += vec3(1.0, 0.99, 0.96) * keySpecular;
+          color += vec3(0.66, 0.82, 0.94) * fillSpecular;
+          color += vec3(0.62, 0.84, 0.92) * fresnel;
+          color += vec3(0.36, 0.62, 0.7) * max(dot(normal, rimLight), 0.0) * 0.16;
+          gl_FragColor = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
+        }
+      `;
+
+      const program = context.createProgram();
+      context.attachShader(program, createMechanicalShader(context, context.VERTEX_SHADER, vertexSource));
+      context.attachShader(program, createMechanicalShader(context, context.FRAGMENT_SHADER, fragmentSource));
+      context.linkProgram(program);
+      if (!context.getProgramParameter(program, context.LINK_STATUS)) {
+        throw new Error(context.getProgramInfoLog(program) || "Xiaozhi program link failed");
+      }
+
+      const mesh = decodeXiaozhiMesh(window.XIAOZHI_MESH_DATA);
+      const positionBuffer = context.createBuffer();
+      context.bindBuffer(context.ARRAY_BUFFER, positionBuffer);
+      context.bufferData(context.ARRAY_BUFFER, mesh.positions, context.STATIC_DRAW);
+      const normalBuffer = context.createBuffer();
+      context.bindBuffer(context.ARRAY_BUFFER, normalBuffer);
+      context.bufferData(context.ARRAY_BUFFER, mesh.normals, context.STATIC_DRAW);
+      const indexBuffer = context.createBuffer();
+      context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, indexBuffer);
+      context.bufferData(context.ELEMENT_ARRAY_BUFFER, mesh.indices, context.STATIC_DRAW);
+
+      const locations = {
+        position: context.getAttribLocation(program, "aPosition"),
+        normal: context.getAttribLocation(program, "aNormal"),
+        projection: context.getUniformLocation(program, "uProjection"),
+        modelView: context.getUniformLocation(program, "uModelView"),
+        normalMatrix: context.getUniformLocation(program, "uNormalMatrix"),
+        baseColor: context.getUniformLocation(program, "uBaseColor"),
+        size: context.getUniformLocation(program, "uSize"),
+      };
+
+      const BASE_YAW = Math.PI - 0.52;
+      const BASE_PITCH = 0.24;
+      const state = {
+        rotationX: BASE_PITCH,
+        rotationY: BASE_YAW,
+        rotationZ: 0,
+        targetX: BASE_PITCH,
+        targetY: BASE_YAW,
+        targetZ: 0,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        pointerActive: false,
+        keyboardUntil: 0,
+        lastFrame: performance.now(),
+        visible: true,
+      };
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((entries) => {
+          state.visible = entries[0].isIntersecting;
+        }, { rootMargin: "120px" }).observe(card);
+      }
+
+      const viewMatrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -3.4, 1]);
+      let projectionMatrix = mechanicalMatrixIdentity();
+
+      function resizeModelCanvas() {
+        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5);
+        const width = Math.max(1, Math.round(modelCanvas.clientWidth * pixelRatio));
+        const height = Math.max(1, Math.round(modelCanvas.clientHeight * pixelRatio));
+        if (modelCanvas.width !== width || modelCanvas.height !== height) {
+          modelCanvas.width = width;
+          modelCanvas.height = height;
+        }
+        projectionMatrix = mechanicalPerspective(28 * Math.PI / 180, width / height, 0.1, 20);
+        context.viewport(0, 0, width, height);
+      }
+
+      function drawXiaozhiModel(now) {
+        const delta = Math.min((now - state.lastFrame) / 1000, 0.05);
+        state.lastFrame = now;
+        if (!state.visible) return;
+
+        const followingPointer = state.pointerActive || now < state.keyboardUntil;
+        if (!followingPointer) {
+          state.targetX = BASE_PITCH + Math.sin(now / 3900) * 0.035;
+          state.targetY = BASE_YAW + Math.sin(now / 3100) * 0.14;
+          state.targetZ = Math.sin(now / 4400) * 0.02;
+        }
+
+        state.velocityX += ((state.targetX - state.rotationX) * 24 - state.velocityX * 8.6) * delta;
+        state.velocityY += ((state.targetY - state.rotationY) * 24 - state.velocityY * 8.6) * delta;
+        state.velocityZ += ((state.targetZ - state.rotationZ) * 26 - state.velocityZ * 9.4) * delta;
+        state.rotationX += state.velocityX * delta;
+        state.rotationY += state.velocityY * delta;
+        state.rotationZ += state.velocityZ * delta;
+
+        const modelMatrix = mechanicalRotationMatrix(state.rotationX, state.rotationY, state.rotationZ);
+        const modelViewMatrix = mechanicalMatrixMultiply(viewMatrix, modelMatrix);
+        const normalMatrix = new Float32Array([
+          modelMatrix[0], modelMatrix[1], modelMatrix[2],
+          modelMatrix[4], modelMatrix[5], modelMatrix[6],
+          modelMatrix[8], modelMatrix[9], modelMatrix[10],
+        ]);
+
+        context.viewport(0, 0, modelCanvas.width, modelCanvas.height);
+        context.clearColor(0, 0, 0, 0);
+        context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
+        context.enable(context.DEPTH_TEST);
+        context.depthFunc(context.LEQUAL);
+        context.enable(context.CULL_FACE);
+        context.cullFace(context.BACK);
+        context.frontFace(context.CCW);
+        context.disable(context.BLEND);
+        context.useProgram(program);
+        context.uniformMatrix4fv(locations.projection, false, projectionMatrix);
+        context.uniformMatrix4fv(locations.modelView, false, modelViewMatrix);
+        context.uniformMatrix3fv(locations.normalMatrix, false, normalMatrix);
+        context.uniform3fv(locations.size, mesh.size);
+
+        context.bindBuffer(context.ARRAY_BUFFER, positionBuffer);
+        context.enableVertexAttribArray(locations.position);
+        context.vertexAttribPointer(locations.position, 3, context.UNSIGNED_SHORT, true, 0, 0);
+        context.bindBuffer(context.ARRAY_BUFFER, normalBuffer);
+        context.enableVertexAttribArray(locations.normal);
+        context.vertexAttribPointer(locations.normal, 3, context.BYTE, true, 0, 0);
+        context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, indexBuffer);
+
+        mesh.materials.forEach((material) => {
+          if (!material.count) return;
+          context.uniform3fv(locations.baseColor, material.color);
+          context.drawElements(context.TRIANGLES, material.count, context.UNSIGNED_SHORT, material.start * 2);
+        });
+      }
+
+      function aimXiaozhiAt(clientX, clientY) {
+        const bounds = stageEl.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const normalizedX = Math.max(-1, Math.min(1, ((clientX - bounds.left) / bounds.width) * 2 - 1));
+        const normalizedY = Math.max(-1, Math.min(1, ((clientY - bounds.top) / bounds.height) * 2 - 1));
+        state.pointerActive = true;
+        state.targetY = BASE_YAW + normalizedX * 0.85;
+        state.targetX = BASE_PITCH + normalizedY * 0.34;
+        state.targetZ = normalizedX * -0.045;
+      }
+
+      card.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        aimXiaozhiAt(event.clientX, event.clientY);
+      });
+
+      card.addEventListener("pointerleave", () => {
+        state.pointerActive = false;
+      });
+
+      card.addEventListener("pointercancel", () => {
+        state.pointerActive = false;
+      });
+
+      card.addEventListener("keydown", (event) => {
+        if (event.target !== card) return;
+        const key = event.key.toLowerCase();
+        if (!["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key)) return;
+        event.preventDefault();
+        state.pointerActive = false;
+        state.keyboardUntil = performance.now() + 1800;
+        if (key === "arrowleft") state.targetY -= 0.26;
+        if (key === "arrowright") state.targetY += 0.26;
+        if (key === "arrowup") state.targetX = Math.max(-0.4, state.targetX - 0.16);
+        if (key === "arrowdown") state.targetX = Math.min(0.65, state.targetX + 0.16);
+      });
+
+      function renderXiaozhiModel(now) {
+        drawXiaozhiModel(now);
+        window.requestAnimationFrame(renderXiaozhiModel);
+      }
+
+      resizeModelCanvas();
+      if ("ResizeObserver" in window) new ResizeObserver(resizeModelCanvas).observe(modelCanvas);
+      window.requestAnimationFrame(renderXiaozhiModel);
+      document.documentElement.dataset.xiaozhiModelReady = "true";
+    } catch (error) {
+      console.warn("Xiaozhi 3D viewer switched to static photos.", error);
+      card.classList.add("is-model-static");
+      if (context) {
+        context.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    }
+  }
+
+  function initShowcaseCards() {
+    const cards = Array.from(document.querySelectorAll(".showcase-card"));
+    if (!cards.length) return;
+    const coarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+
+    cards.forEach((card) => {
+      const isRailClone = Boolean(card.closest('[data-clone="true"]'));
+      if (!isRailClone && card.classList.contains("showcase-card--mechanical")) {
+        initMechanicalViewer(card);
+      }
+      if (!isRailClone && card.classList.contains("showcase-card--model")) {
+        initModelViewer(card);
+      }
+
+      function keepExpandedCardInView() {
+        card.style.setProperty("--shift", "0px");
+        const bounds = card.getBoundingClientRect();
+        if (!bounds.width) return;
+        const expandedScale = window.matchMedia("(max-width: 820px)").matches ? 1.10 : 1.26;
+        const centerX = bounds.left + bounds.width / 2;
+        if (centerX < -bounds.width / 2 || centerX > window.innerWidth + bounds.width / 2) return;
+        const margin = 16;
+        const scaledHalfWidth = (card.offsetWidth * expandedScale) / 2;
+        let shift = 0;
+        if (centerX - scaledHalfWidth < margin) {
+          shift = margin - (centerX - scaledHalfWidth);
+        } else if (centerX + scaledHalfWidth > window.innerWidth - margin) {
+          shift = window.innerWidth - margin - (centerX + scaledHalfWidth);
+        }
+        shift = Math.max(-bounds.width, Math.min(bounds.width, shift));
+        if (Math.abs(shift) > 0.5) card.style.setProperty("--shift", `${shift.toFixed(1)}px`);
+      }
+
+      card.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "touch") return;
+        keepExpandedCardInView();
+      });
+
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--shift", "0px");
+      });
+
+      card.addEventListener("focusin", () => {
+        keepExpandedCardInView();
+        window.requestAnimationFrame(keepExpandedCardInView);
+      });
+
+      card.addEventListener("focusout", (event) => {
+        if (!card.contains(event.relatedTarget)) card.style.setProperty("--shift", "0px");
+      });
+
+      card.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        const bounds = card.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const normalizedX = Math.max(-1, Math.min(1, ((event.clientX - bounds.left) / bounds.width) * 2 - 1));
+        const normalizedY = Math.max(-1, Math.min(1, ((event.clientY - bounds.top) / bounds.height) * 2 - 1));
+        card.style.setProperty("--mx", normalizedX.toFixed(3));
+        card.style.setProperty("--my", normalizedY.toFixed(3));
+      });
+
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--mx", "0");
+        card.style.setProperty("--my", "0");
+      });
+
+      card.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" && !event.target.closest("a")) {
+          event.preventDefault();
+        }
+      });
+
+      card.addEventListener("click", (event) => {
+        if (!coarsePointer || event.target.closest("a")) return;
+        const willOpen = !card.classList.contains("is-open");
+        cards.forEach((other) => other.classList.remove("is-open"));
+        card.classList.toggle("is-open", willOpen);
+        if (willOpen) {
+          keepExpandedCardInView();
+          window.requestAnimationFrame(keepExpandedCardInView);
+        } else {
+          card.style.setProperty("--shift", "0px");
+        }
+      });
+
+      card.addEventListener("keydown", (event) => {
+        if (event.target !== card) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          cards.forEach((other) => {
+            if (other !== card) other.classList.remove("is-open");
+          });
+          card.classList.toggle("is-open");
+        }
+        if (event.key === "Escape") {
+          card.classList.remove("is-open");
+          card.blur();
+        }
+      });
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (!coarsePointer) return;
+      if (!event.target.closest(".showcase-card")) {
+        cards.forEach((card) => card.classList.remove("is-open"));
+      }
+    });
+  }
+
+  function initPageTransitions() {
+    const root = document.documentElement;
+    const revealItems = Array.from(document.querySelectorAll("[data-reveal]"));
+
+    if (reducedMotion || !("IntersectionObserver" in window)) {
+      revealItems.forEach((item) => item.classList.add("is-visible"));
+    } else if (revealItems.length) {
+      root.classList.add("reveal-ready");
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
+      revealItems.forEach((item) => revealObserver.observe(item));
+    }
+
+    const hero = document.querySelector(".hero");
+    let heroProgressFrame = 0;
+    function updateHeroProgress() {
+      heroProgressFrame = 0;
+      if (!hero || reducedMotion) return;
+      const distance = Math.max(hero.offsetHeight, 1);
+      const progress = Math.min(1, Math.max(0, window.scrollY / distance));
+      root.style.setProperty("--hero-p", progress.toFixed(4));
+    }
+
+    if (!reducedMotion) {
+      const heroTop = document.querySelector(".hero__top");
+      const heroBottom = document.querySelector(".hero__bottom");
+      const heroRulers = document.querySelector(".hero__rulers");
+      const heroLayers = [
+        { el: heroTop, name: "hero-top-in", fallback: 1300 },
+        { el: heroBottom, name: "hero-bottom-in", fallback: 1600 },
+        { el: heroRulers, name: "hero-ruler-in", fallback: 1800 },
+        { el: stage, name: "hero-stage-in", fallback: 1700 },
+      ];
+      heroLayers.forEach(({ el, name, fallback }) => {
+        if (!el) return;
+        const finish = () => el.classList.add("is-entered");
+        el.addEventListener("animationend", (event) => {
+          if (event.target === el && event.animationName === name) finish();
+        });
+        window.setTimeout(finish, fallback);
+      });
+    }
+
+    function revealAtPageEnd() {
+      if (window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 4) return;
+      revealItems.forEach((item) => item.classList.add("is-visible"));
+    }
+    revealAtPageEnd();
+    updateHeroProgress();
+    window.addEventListener("resize", updateHeroProgress, { passive: true });
+    window.addEventListener("scroll", () => {
+      root.classList.toggle("is-past-hero", window.scrollY > window.innerHeight * 0.38);
+      revealAtPageEnd();
+      if (!heroProgressFrame) heroProgressFrame = window.requestAnimationFrame(updateHeroProgress);
+    }, { passive: true });
+    root.classList.toggle("is-past-hero", window.scrollY > window.innerHeight * 0.38);
+
+    const dots = Array.from(document.querySelectorAll("[data-page-dot]"));
+    const dotsNav = document.querySelector("#page-dots");
+    const sections = ["home", "work", "about", "contact"]
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    let activeSection = "";
+
+    function setActiveSection(id) {
+      if (!id || id === activeSection) return;
+      activeSection = id;
+      dots.forEach((dot) => {
+        const isCurrent = dot.dataset.pageDot === id;
+        dot.classList.toggle("is-current", isCurrent);
+        if (isCurrent) dot.setAttribute("aria-current", "location");
+        else dot.removeAttribute("aria-current");
+      });
+      if (dotsNav) dotsNav.classList.remove("is-dark");
+    }
+
+    setActiveSection("home");
+    if (sections.length && "IntersectionObserver" in window) {
+      const sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        });
+      }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+      sections.forEach((section) => sectionObserver.observe(section));
+    }
+
+    const veil = document.querySelector("#page-veil");
+    if (!veil || reducedMotion) return;
+    let veilTimer = 0;
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest?.('a[href^="#"]');
+      if (!link || link.classList.contains("skip-link")) return;
+      const id = link.getAttribute("href").slice(1);
+      if (!id || !document.getElementById(id)) return;
+      veil.dataset.tone = id;
+      veil.classList.remove("is-active");
+      void veil.offsetWidth;
+      veil.classList.add("is-active");
+      window.clearTimeout(veilTimer);
+      veilTimer = window.setTimeout(() => veil.classList.remove("is-active"), 1120);
+    });
+  }
+
+  function initProjectRail() {
+    const rail = document.querySelector("#project-rail");
+    const track = document.querySelector("#project-rail-track");
+    if (!rail || !track) return;
+    const progress = document.querySelector("#rail-progress");
+    const status = document.querySelector("#rail-status");
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const originalGroup = track.querySelector(".project-rail__group");
+
+    function buildLoop() {
+      if (!originalGroup || track.querySelector('.project-rail__group[data-clone]')) return;
+      const clone = originalGroup.cloneNode(true);
+      clone.dataset.clone = "true";
+      clone.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+      clone.querySelectorAll("[aria-labelledby]").forEach((element) => element.removeAttribute("aria-labelledby"));
+      clone.querySelectorAll("[tabindex]").forEach((element) => element.setAttribute("tabindex", "-1"));
+      clone.querySelectorAll(".showcase-card--mechanical").forEach((element) => element.classList.add("is-static"));
+      clone.querySelectorAll(".showcase-card--model").forEach((element) => element.classList.add("is-model-static"));
+      track.appendChild(clone);
+    }
+    buildLoop();
+
+    const SPEED = 64;
+    const MAX_BOOST = 2200;
+    const MIN_BOOST = 12;
+    const BOOST_DECAY = 2.2;
+    let loopWidth = 0;
+    let offset = 0;
+    let hoverPaused = false;
+    let focusPaused = false;
+    let touchHoldUntil = 0;
+    let lastFrame = performance.now();
+    let staticMode = false;
+    let lastStatusText = "";
+
+    let dragging = false;
+    let dragPointerId = null;
+    let dragPointerType = "";
+    let dragStartX = 0;
+    let dragStartOffset = 0;
+    let dragLastX = 0;
+    let dragLastTime = 0;
+    let dragVelocity = 0;
+    let dragMoved = false;
+    let momentum = 0;
+    let suppressClickUntil = 0;
+    let lastPointerDownAt = -Infinity;
+
+    function normalizeOffset(value) {
+      if (!(loopWidth > 0)) return value;
+      return ((value % loopWidth) + loopWidth) % loopWidth;
+    }
+
+    function measure() {
+      if (staticMode) {
+        loopWidth = 0;
+        offset = 0;
         return;
       }
-      if (event.target.closest("a")) return;
-      if (!canHover) card.classList.toggle("is-expanded");
+      if (!originalGroup) {
+        loopWidth = Math.max(0, track.scrollWidth - rail.clientWidth);
+        return;
+      }
+      const gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      loopWidth = Math.max(0, originalGroup.getBoundingClientRect().width + gap);
+      if (loopWidth > 0) offset = normalizeOffset(offset);
+    }
+
+    function updateStatus(now) {
+      if (!status) return;
+      let text;
+      if (staticMode) {
+        text = "REDUCED MOTION · 可横向拖动浏览";
+      } else if (dragging) {
+        text = "DRAG · 拖动卡片中 ↔";
+      } else if (momentum > MIN_BOOST) {
+        text = `BOOST · ${Math.round((SPEED + momentum) / 10) * 10} px/s ←`;
+      } else if (momentum < -MIN_BOOST) {
+        text = `BRAKE · ${Math.max(0, Math.round((SPEED + momentum) / 10) * 10)} px/s`;
+      } else if (hoverPaused) {
+        text = "PAUSED · 悬停交互中";
+      } else if (focusPaused) {
+        text = "PAUSED · 浏览交互中";
+      } else if (now < touchHoldUntil) {
+        text = "PAUSED · 触摸操作中";
+      } else {
+        text = "AUTO · 持续向左滚动 ←";
+      }
+      if (text !== lastStatusText) {
+        status.textContent = text;
+        lastStatusText = text;
+      }
+    }
+
+    function renderRail(now) {
+      const delta = Math.min((now - lastFrame) / 1000, 0.05);
+      lastFrame = now;
+      if (!staticMode && loopWidth > 0) {
+        if (dragging) {
+          momentum = 0;
+        } else {
+          if (momentum !== 0) {
+            momentum *= Math.exp(-delta * BOOST_DECAY);
+            if (Math.abs(momentum) < MIN_BOOST) momentum = 0;
+          }
+          const paused = focusPaused || document.hidden || now < touchHoldUntil || hoverPaused;
+          const boosting = Math.abs(momentum) >= MIN_BOOST;
+          if (!paused || boosting) {
+            const speed = (paused ? 0 : SPEED) + momentum;
+            if (speed !== 0) offset = normalizeOffset(offset + speed * delta);
+          }
+        }
+        if (offset < 0 || offset >= loopWidth) offset = normalizeOffset(offset);
+        track.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
+        if (progress) {
+          progress.style.setProperty("--rail-p", (offset / loopWidth).toFixed(4));
+        }
+      }
+      updateStatus(now);
+      window.requestAnimationFrame(renderRail);
+    }
+
+    function applyMotionPreference() {
+      staticMode = motionQuery.matches;
+      rail.classList.toggle("is-static", staticMode);
+      if (staticMode) {
+        dragging = false;
+        dragPointerId = null;
+        momentum = 0;
+        rail.classList.remove("is-dragging");
+        track.style.transform = "none";
+        if (progress) progress.style.removeProperty("--rail-p");
+        rail.scrollLeft = 0;
+        loopWidth = 0;
+        offset = 0;
+      } else {
+        lastFrame = performance.now();
+        measure();
+      }
+      updateStatus(performance.now());
+    }
+
+    rail.addEventListener("pointerdown", (event) => {
+      lastPointerDownAt = performance.now();
+      if (staticMode || !loopWidth) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const card = event.target.closest(".showcase-card");
+      if (!card || event.target.closest("a")) return;
+      dragging = true;
+      dragPointerId = event.pointerId;
+      dragPointerType = event.pointerType;
+      dragStartX = event.clientX;
+      dragStartOffset = offset;
+      dragLastX = event.clientX;
+      dragLastTime = performance.now();
+      dragVelocity = 0;
+      dragMoved = false;
+      momentum = 0;
+      if (event.pointerType === "touch") touchHoldUntil = performance.now() + 5000;
     });
 
-    card.addEventListener("keydown", (event) => {
-      if (event.target !== card) return;
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        card.classList.toggle("is-expanded");
+    window.addEventListener("pointermove", (event) => {
+      if (!dragging || event.pointerId !== dragPointerId) return;
+      const now = performance.now();
+      const dx = event.clientX - dragStartX;
+      if (!dragMoved) {
+        if (Math.abs(dx) < 6) {
+          dragLastX = event.clientX;
+          dragLastTime = now;
+          return;
+        }
+        dragMoved = true;
+        rail.classList.add("is-dragging");
       }
-      if (event.key === "Escape") {
-        card.classList.remove("is-expanded");
-        card.blur();
+      const dt = Math.max(0.004, (now - dragLastTime) / 1000);
+      const stepX = event.clientX - dragLastX;
+      const instant = -stepX / dt;
+      dragVelocity += (instant - dragVelocity) * Math.min(1, dt * 20);
+      dragVelocity = Math.max(-MAX_BOOST * 1.5, Math.min(MAX_BOOST * 1.5, dragVelocity));
+      dragLastX = event.clientX;
+      dragLastTime = now;
+      offset = normalizeOffset(dragStartOffset - dx);
+      if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+
+    function finishDrag(event) {
+      if (!dragging || event.pointerId !== dragPointerId) return;
+      const now = performance.now();
+      const wasDrag = dragMoved;
+      dragging = false;
+      dragPointerId = null;
+      dragMoved = false;
+      rail.classList.remove("is-dragging");
+      if (!wasDrag) return;
+      const idle = Math.max(0, now - dragLastTime);
+      let release = dragVelocity * Math.exp(-idle / 260);
+      release = Math.max(-MAX_BOOST, Math.min(MAX_BOOST, release));
+      momentum = Math.abs(release) > 80 ? release : 0;
+      suppressClickUntil = now + 450;
+      if (dragPointerType === "touch") touchHoldUntil = now + 1800;
+      lastFrame = now;
+      updateStatus(now);
+    }
+
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
+    window.addEventListener("blur", () => {
+      if (!dragging) return;
+      dragging = false;
+      dragPointerId = null;
+      dragMoved = false;
+      rail.classList.remove("is-dragging");
+    });
+
+    rail.addEventListener("click", (event) => {
+      if (performance.now() > suppressClickUntil) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    rail.addEventListener("dragstart", (event) => {
+      event.preventDefault();
+    });
+
+    rail.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hoverPaused = true;
+    });
+
+    rail.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hoverPaused = false;
+      lastFrame = performance.now();
+    });
+
+    rail.addEventListener("focusin", (event) => {
+      if (dragging || performance.now() - lastPointerDownAt < 500) return;
+      focusPaused = true;
+      if (staticMode || !loopWidth) return;
+      const focusedCard = event.target.closest?.(".showcase-card");
+      if (!focusedCard) return;
+      const trackLeft = track.getBoundingClientRect().left;
+      const cardRect = focusedCard.getBoundingClientRect();
+      const cardCenterInTrack = cardRect.left + cardRect.width / 2 - trackLeft;
+      const target = cardCenterInTrack - rail.clientWidth / 2;
+      offset = Math.max(0, Math.min(loopWidth - 1, target));
+    });
+
+    rail.addEventListener("focusout", (event) => {
+      if (!rail.contains(event.relatedTarget)) {
+        focusPaused = false;
+        lastFrame = performance.now();
       }
     });
 
-    document.addEventListener("click", (event) => {
-      if (!canHover && !card.contains(event.target)) {
-        card.classList.remove("is-expanded");
-      }
-    });
+    window.addEventListener("resize", measure);
+    window.addEventListener("load", measure);
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(measure);
+      observer.observe(rail);
+      observer.observe(track);
+      if (originalGroup) observer.observe(originalGroup);
+    }
+    if (motionQuery.addEventListener) {
+      motionQuery.addEventListener("change", applyMotionPreference);
+    }
+
+    applyMotionPreference();
+    measure();
+    window.requestAnimationFrame(renderRail);
   }
 
   function createIceDust() {
@@ -651,16 +1358,18 @@
 
   function paintRingWordmark(textureCanvas) {
     const drawingContext = textureCanvas.getContext("2d");
-    const phrase = "LIU HC® · CREATIVE DEVELOPER · ";
+    const phrase = "LIU HAICHUAN® · 刘海川 · CREATIVE DESIGNER · ";
     let fontSize = 158;
     const maximumWidth = ringTextureSize.width - 220;
+    const ringFont = (size) =>
+      `500 ${size}px "Unbounded", "Arial Black", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif`;
 
     drawingContext.clearRect(0, 0, ringTextureSize.width, ringTextureSize.height);
-    drawingContext.font = `500 ${fontSize}px "Unbounded", "Arial Black", sans-serif`;
+    drawingContext.font = ringFont(fontSize);
     let phraseWidth = drawingContext.measureText(phrase).width;
     if (phraseWidth > maximumWidth) {
       fontSize *= maximumWidth / phraseWidth;
-      drawingContext.font = `500 ${fontSize}px "Unbounded", "Arial Black", sans-serif`;
+      drawingContext.font = ringFont(fontSize);
       phraseWidth = drawingContext.measureText(phrase).width;
     }
 
@@ -1325,7 +2034,9 @@
   }
 
   createIceDust();
-  initMechanicalCard();
+  initPageTransitions();
+  initProjectRail();
+  initShowcaseCards();
   updateClock();
   window.setInterval(updateClock, 1000);
 
@@ -1338,7 +2049,6 @@
     interactionHint.textContent = "静态笑脸模式";
   }
 })();
-
 
 /* 02 / ABOUT — body log: lightbox + filters */
 (() => {
@@ -1424,6 +2134,7 @@
       }
   
       function openLightbox(i) {
+        hidePeek();
         lastFocus = document.activeElement;
         renderLightbox(i);
         lightbox.classList.add("is-open");
@@ -1464,11 +2175,160 @@
       /* ---------- Filter (ALL / SWIM / RIDE) ---------- */
       const filterButtons = [...document.querySelectorAll(".filters button")];
       const rows = [...document.querySelectorAll(".row")];
+      const shots = [...document.querySelectorAll(".shot")];
+
+      /* ---------- Card deck (Ten frames) + arrow-hover peek ---------- */
+      const deck = document.querySelector(".shots-deck");
+      const peek = document.getElementById("deckPeek");
+      const peekCard = document.getElementById("deckPeekCard");
+      const peekImg = document.getElementById("deckPeekImg");
+      const peekLabel = document.getElementById("deckPeekLabel");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let peekAnim = null;
+      let peekSource = null;
+
+      function layoutDeck() {
+        if (!deck) return;
+        const cards = shots.filter((s) => !s.hidden);
+        const n = cards.length;
+        if (!n) return;
+        const deckW = deck.clientWidth;
+        const cardW = cards[0].offsetWidth || 160;
+        const cardH = cards[0].offsetHeight || cardW * 2.2;
+        const compact = deckW < 640;
+        const center = (n - 1) / 2;
+        const maxRot = compact ? 13 : 17;
+        const rotStep = n > 1 ? Math.min(compact ? 3.4 : 4, (maxRot * 2) / (n - 1)) : 0;
+        const tiltInset = Math.abs(Math.sin((rotStep * center * Math.PI) / 180)) * cardH * 0.42;
+        const maxStep = compact ? 46 : 88;
+        const avail = deckW - cardW - tiltInset * 2 - 56;
+        const step = n > 1 ? Math.max(compact ? 10 : 18, Math.min(maxStep, avail / (n - 1))) : 0;
+        const arc = compact ? 1.25 : 2.4;
+        cards.forEach((card, i) => {
+          const k = i - center;
+          card.style.setProperty("--x", `${(k * step).toFixed(2)}px`);
+          card.style.setProperty("--y", `${(Math.abs(k) * Math.abs(k) * arc).toFixed(2)}px`);
+          card.style.setProperty("--r", `${(k * rotStep).toFixed(2)}deg`);
+          card.style.zIndex = String(10 + i);
+        });
+      }
+
+      function sourceCard(index) {
+        return shots.find((s) => Number(s.dataset.shot) === index && !s.hidden) || shots[index] || null;
+      }
+
+      function showPeek(index) {
+        if (!peek || !SHOTS[index]) return;
+        if (peekAnim) { try { peekAnim.cancel(); } catch (_) {} peekAnim = null; }
+        const data = SHOTS[index];
+        const srcEl = sourceCard(index);
+        shots.forEach((s) => s.classList.toggle("is-source", s === srcEl));
+        peekLabel.textContent = data.sport;
+        peek.classList.toggle("is-ride", data.sport.startsWith("RIDE"));
+        const full = BASE + data.file;
+        if (peekImg.getAttribute("src") !== full) peekImg.src = full;
+        peekImg.alt = `${data.title} ${data.when} 原始截图`;
+        peek.classList.add("is-open");
+        peek.setAttribute("aria-hidden", "false");
+        peekSource = index;
+        if (reduceMotion.matches || !srcEl) return;
+        const cardRect = peekCard.getBoundingClientRect();
+        const src = srcEl.getBoundingClientRect();
+        const dx = src.left + src.width / 2 - (cardRect.left + cardRect.width / 2);
+        const dy = src.top + src.height / 2 - (cardRect.top + cardRect.height / 2);
+        const scale = src.width / cardRect.width;
+        const rot = parseFloat(srcEl.style.getPropertyValue("--r")) || 0;
+        peekAnim = peekCard.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${scale})`, opacity: 0.4 },
+            { transform: "translate(0px, 0px) rotate(-2.2deg) scale(1)", opacity: 1 }
+          ],
+          { duration: 560, easing: "cubic-bezier(0.2, 0.85, 0.25, 1)" }
+        );
+      }
+
+      function hidePeek() {
+        if (!peek || !peek.classList.contains("is-open")) return;
+        const srcEl = peekSource != null ? sourceCard(peekSource) : null;
+        peekSource = null;
+        shots.forEach((s) => s.classList.remove("is-source"));
+        if (peekAnim) { try { peekAnim.cancel(); } catch (_) {} peekAnim = null; }
+        peek.classList.remove("is-open");
+        peek.setAttribute("aria-hidden", "true");
+        if (reduceMotion.matches || !srcEl) return;
+        const cardRect = peekCard.getBoundingClientRect();
+        const src = srcEl.getBoundingClientRect();
+        const dx = src.left + src.width / 2 - (cardRect.left + cardRect.width / 2);
+        const dy = src.top + src.height / 2 - (cardRect.top + cardRect.height / 2);
+        const scale = src.width / cardRect.width;
+        peekAnim = peekCard.animate(
+          [
+            { transform: "translate(0px, 0px) rotate(-2.2deg) scale(1)", opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(0deg) scale(${scale})`, opacity: 0.25 }
+          ],
+          { duration: 340, easing: "cubic-bezier(0.4, 0, 0.6, 1)" }
+        );
+      }
+
+      rows.forEach((row) => {
+        const go = row.querySelector(".row__go");
+        if (!go) return;
+        const index = Number(row.dataset.shot);
+        go.addEventListener("pointerenter", (e) => {
+          if (e.pointerType !== "touch") showPeek(index);
+        });
+        go.addEventListener("pointerleave", (e) => {
+          if (e.pointerType !== "touch") hidePeek();
+        });
+      });
+
+      if (deck && window.ResizeObserver) {
+        let raf = 0;
+        new ResizeObserver(() => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(layoutDeck);
+        }).observe(deck);
+      } else {
+        window.addEventListener("resize", layoutDeck);
+      }
+      layoutDeck();
+      SHOTS.forEach((s) => { const im = new Image(); im.src = BASE + s.file; });
+
       filterButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
           const kind = btn.dataset.filter;
           filterButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          hidePeek();
           rows.forEach((r) => { r.hidden = !(kind === "all" || r.dataset.kind === kind); });
+          shots.forEach((s) => {
+            const k = s.classList.contains("shot--swim") ? "swim" : "ride";
+            s.hidden = !(kind === "all" || k === kind);
+          });
+          layoutDeck();
         });
       });
+
+      /* ---------- Certificate wall hover gallery ---------- */
+      const wallFrame = document.querySelector(".wall__frame");
+      const wallPeek = document.getElementById("wallPeek");
+      if (wallFrame && wallPeek) {
+        const showWallPeek = () => {
+          wallPeek.classList.add("is-open");
+          wallPeek.setAttribute("aria-hidden", "false");
+        };
+        const hideWallPeek = () => {
+          wallPeek.classList.remove("is-open");
+          wallPeek.setAttribute("aria-hidden", "true");
+        };
+        wallFrame.addEventListener("pointerenter", (e) => {
+          if (e.pointerType !== "touch") showWallPeek();
+        });
+        wallFrame.addEventListener("pointerleave", (e) => {
+          if (e.pointerType !== "touch") hideWallPeek();
+        });
+        window.addEventListener("scroll", hideWallPeek, { passive: true });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") hideWallPeek();
+        });
+      }
 })();
