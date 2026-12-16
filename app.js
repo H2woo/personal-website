@@ -16,13 +16,373 @@
   const ringZTiltLimit = (10 * Math.PI) / 180;
   const ringZInteractionLimit = ringZTiltLimit - 0.014;
 
+  function decodeMechanicalMesh(encoded) {
+    const binary = window.atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    const buffer = bytes.buffer;
+    const header = new DataView(buffer);
+    if (header.getUint32(0, true) !== 0x4d454853 || header.getUint32(4, true) !== 1) {
+      throw new Error("Invalid mechanical mesh data");
+    }
+    const vertexCount = header.getUint32(8, true);
+    const indexCount = header.getUint32(12, true);
+    const positionOffset = 16;
+    const normalOffset = positionOffset + vertexCount * 3 * 4;
+    const indexOffset = normalOffset + vertexCount * 3 * 4;
+    return {
+      positions: new Float32Array(buffer, positionOffset, vertexCount * 3),
+      normals: new Float32Array(buffer, normalOffset, vertexCount * 3),
+      indices: new Uint16Array(buffer, indexOffset, indexCount),
+      indexCount,
+    };
+  }
+
+  function mechanicalMatrixIdentity() {
+    return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+
+  function mechanicalMatrixMultiply(a, b) {
+    const out = new Float32Array(16);
+    for (let column = 0; column < 4; column += 1) {
+      const offset = column * 4;
+      out[offset] = a[0] * b[offset] + a[4] * b[offset + 1] + a[8] * b[offset + 2] + a[12] * b[offset + 3];
+      out[offset + 1] = a[1] * b[offset] + a[5] * b[offset + 1] + a[9] * b[offset + 2] + a[13] * b[offset + 3];
+      out[offset + 2] = a[2] * b[offset] + a[6] * b[offset + 1] + a[10] * b[offset + 2] + a[14] * b[offset + 3];
+      out[offset + 3] = a[3] * b[offset] + a[7] * b[offset + 1] + a[11] * b[offset + 2] + a[15] * b[offset + 3];
+    }
+    return out;
+  }
+
+  function mechanicalRotationMatrix(x, y, z) {
+    const cx = Math.cos(x);
+    const sx = Math.sin(x);
+    const cy = Math.cos(y);
+    const sy = Math.sin(y);
+    const cz = Math.cos(z);
+    const sz = Math.sin(z);
+    const rx = new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]);
+    const ry = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+    const rz = new Float32Array([cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    return mechanicalMatrixMultiply(rz, mechanicalMatrixMultiply(ry, rx));
+  }
+
+  function mechanicalPerspective(fieldOfView, aspect, near, far) {
+    const f = 1 / Math.tan(fieldOfView / 2);
+    const rangeInverse = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * rangeInverse, -1,
+      0, 0, 2 * far * near * rangeInverse, 0,
+    ]);
+  }
+
+  function createMechanicalShader(context, type, source) {
+    const shader = context.createShader(type);
+    context.shaderSource(shader, source);
+    context.compileShader(shader);
+    if (!context.getShaderParameter(shader, context.COMPILE_STATUS)) {
+      throw new Error(context.getShaderInfoLog(shader) || "Mechanical shader compile failed");
+    }
+    return shader;
+  }
+
+  function initMechanicalViewer(card) {
+    const shell = card.querySelector(".mechanical-card");
+    const modelCanvas = card.querySelector("#mechanical-canvas");
+    const hintText = card.querySelector(".mechanical-card__hint span");
+    if (!shell || !modelCanvas) return;
+
+    let context = null;
+    try {
+      context = modelCanvas.getContext("webgl", {
+        alpha: true,
+        antialias: true,
+        depth: true,
+        premultipliedAlpha: true,
+        powerPreference: "high-performance",
+      });
+      if (!context || !window.MECHANICAL_MESH_DATA) throw new Error("WebGL or mesh data unavailable");
+
+      const vertexSource = `
+        precision highp float;
+        attribute vec3 aPosition;
+        attribute vec3 aNormal;
+        uniform mat4 uProjection;
+        uniform mat4 uModelView;
+        uniform mat3 uNormalMatrix;
+        varying vec3 vNormal;
+        varying vec3 vViewPosition;
+        void main() {
+          vec4 modelViewPosition = uModelView * vec4(aPosition, 1.0);
+          vNormal = normalize(uNormalMatrix * aNormal);
+          vViewPosition = -modelViewPosition.xyz;
+          gl_Position = uProjection * modelViewPosition;
+        }
+      `;
+      const fragmentSource = `
+        precision highp float;
+        uniform vec3 uBaseColor;
+        varying vec3 vNormal;
+        varying vec3 vViewPosition;
+        void main() {
+          vec3 normal = normalize(vNormal);
+          vec3 viewDirection = normalize(vViewPosition);
+          vec3 keyLight = normalize(vec3(0.48, 0.78, 0.68));
+          vec3 fillLight = normalize(vec3(-0.72, 0.18, 0.56));
+          vec3 backLight = normalize(vec3(0.12, -0.45, -0.72));
+          float keyDiffuse = max(dot(normal, keyLight), 0.0);
+          float fillDiffuse = max(dot(normal, fillLight), 0.0);
+          float hemisphere = 0.5 + 0.5 * normal.y;
+          vec3 ambient = mix(vec3(0.05, 0.13, 0.15), vec3(0.72, 0.9, 0.91), hemisphere) * 0.43;
+          vec3 direct = vec3(1.0, 0.99, 0.96) * keyDiffuse * 0.86;
+          direct += vec3(0.34, 0.83, 0.89) * fillDiffuse * 0.4;
+          vec3 color = uBaseColor * (ambient + direct);
+          vec3 keyHalf = normalize(keyLight + viewDirection);
+          vec3 fillHalf = normalize(fillLight + viewDirection);
+          float keySpecular = pow(max(dot(normal, keyHalf), 0.0), 46.0) * 0.78;
+          float fillSpecular = pow(max(dot(normal, fillHalf), 0.0), 26.0) * 0.16;
+          float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 3.0);
+          color += vec3(0.9, 1.0, 1.0) * keySpecular;
+          color += vec3(0.45, 0.9, 0.94) * fillSpecular;
+          color += vec3(0.4, 0.86, 0.9) * fresnel * 0.28;
+          color += vec3(0.16, 0.55, 0.65) * max(dot(normal, backLight), 0.0) * 0.34;
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      const program = context.createProgram();
+      context.attachShader(program, createMechanicalShader(context, context.VERTEX_SHADER, vertexSource));
+      context.attachShader(program, createMechanicalShader(context, context.FRAGMENT_SHADER, fragmentSource));
+      context.linkProgram(program);
+      if (!context.getProgramParameter(program, context.LINK_STATUS)) {
+        throw new Error(context.getProgramInfoLog(program) || "Mechanical program link failed");
+      }
+
+      const mesh = decodeMechanicalMesh(window.MECHANICAL_MESH_DATA);
+      const positionBuffer = context.createBuffer();
+      context.bindBuffer(context.ARRAY_BUFFER, positionBuffer);
+      context.bufferData(context.ARRAY_BUFFER, mesh.positions, context.STATIC_DRAW);
+      const normalBuffer = context.createBuffer();
+      context.bindBuffer(context.ARRAY_BUFFER, normalBuffer);
+      context.bufferData(context.ARRAY_BUFFER, mesh.normals, context.STATIC_DRAW);
+      const indexBuffer = context.createBuffer();
+      context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, indexBuffer);
+      context.bufferData(context.ELEMENT_ARRAY_BUFFER, mesh.indices, context.STATIC_DRAW);
+
+      const locations = {
+        position: context.getAttribLocation(program, "aPosition"),
+        normal: context.getAttribLocation(program, "aNormal"),
+        projection: context.getUniformLocation(program, "uProjection"),
+        modelView: context.getUniformLocation(program, "uModelView"),
+        normalMatrix: context.getUniformLocation(program, "uNormalMatrix"),
+        baseColor: context.getUniformLocation(program, "uBaseColor"),
+      };
+
+      const state = {
+        rotationX: 0,
+        rotationY: 0,
+        rotationZ: 0,
+        targetX: 0,
+        targetY: 0,
+        targetZ: 0,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        dragging: false,
+        activeDrag: false,
+        pointerId: null,
+        lastPointerX: 0,
+        lastPointerY: 0,
+        dragDistance: 0,
+        returnDelay: 0,
+        returning: false,
+        lastFrame: performance.now(),
+      };
+
+      const viewMatrix = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -2.3, 1]);
+      let projectionMatrix = mechanicalMatrixIdentity();
+
+      function resizeModelCanvas() {
+        const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
+        const width = Math.max(1, Math.round(modelCanvas.clientWidth * pixelRatio));
+        const height = Math.max(1, Math.round(modelCanvas.clientHeight * pixelRatio));
+        if (modelCanvas.width !== width || modelCanvas.height !== height) {
+          modelCanvas.width = width;
+          modelCanvas.height = height;
+        }
+        projectionMatrix = mechanicalPerspective(28 * Math.PI / 180, width / height, 0.1, 20);
+        context.viewport(0, 0, width, height);
+      }
+
+      function drawMechanicalModel(now) {
+        const delta = Math.min((now - state.lastFrame) / 1000, 0.05);
+        state.lastFrame = now;
+        state.velocityX += ((state.targetX - state.rotationX) * 14 - state.velocityX * 7.4) * delta;
+        state.velocityY += ((state.targetY - state.rotationY) * 14 - state.velocityY * 7.4) * delta;
+        state.velocityZ += ((state.targetZ - state.rotationZ) * 18 - state.velocityZ * 9.2) * delta;
+        state.rotationX += state.velocityX * delta;
+        state.rotationY += state.velocityY * delta;
+        state.rotationZ += state.velocityZ * delta;
+
+        if (!state.dragging) {
+          if (state.returnDelay > 0) {
+            state.returnDelay = Math.max(0, state.returnDelay - delta);
+          } else if (!state.returning) {
+            const fullTurn = Math.PI * 2;
+            state.targetX = 0;
+            state.targetZ = 0;
+            state.targetY = Math.round(state.rotationY / fullTurn) * fullTurn;
+            state.returning = true;
+          }
+        }
+
+        const modelMatrix = mechanicalRotationMatrix(state.rotationX, state.rotationY, state.rotationZ);
+        const modelViewMatrix = mechanicalMatrixMultiply(viewMatrix, modelMatrix);
+        const normalMatrix = new Float32Array([
+          modelMatrix[0], modelMatrix[1], modelMatrix[2],
+          modelMatrix[4], modelMatrix[5], modelMatrix[6],
+          modelMatrix[8], modelMatrix[9], modelMatrix[10],
+        ]);
+
+        context.viewport(0, 0, modelCanvas.width, modelCanvas.height);
+        context.clearColor(0, 0, 0, 0);
+        context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
+        context.enable(context.DEPTH_TEST);
+        context.depthFunc(context.LEQUAL);
+        context.enable(context.CULL_FACE);
+        context.cullFace(context.BACK);
+        context.disable(context.BLEND);
+        context.useProgram(program);
+        context.uniformMatrix4fv(locations.projection, false, projectionMatrix);
+        context.uniformMatrix4fv(locations.modelView, false, modelViewMatrix);
+        context.uniformMatrix3fv(locations.normalMatrix, false, normalMatrix);
+        context.uniform3f(locations.baseColor, 0.095, 0.49, 0.55);
+
+        context.bindBuffer(context.ARRAY_BUFFER, positionBuffer);
+        context.enableVertexAttribArray(locations.position);
+        context.vertexAttribPointer(locations.position, 3, context.FLOAT, false, 0, 0);
+        context.bindBuffer(context.ARRAY_BUFFER, normalBuffer);
+        context.enableVertexAttribArray(locations.normal);
+        context.vertexAttribPointer(locations.normal, 3, context.FLOAT, false, 0, 0);
+        context.bindBuffer(context.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        context.drawElements(context.TRIANGLES, mesh.indexCount, context.UNSIGNED_SHORT, 0);
+      }
+
+      modelCanvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 && event.pointerType === "mouse") return;
+        state.dragging = true;
+        state.activeDrag = false;
+        state.pointerId = event.pointerId;
+        state.lastPointerX = event.clientX;
+        state.lastPointerY = event.clientY;
+        state.dragDistance = 0;
+        state.velocityX = 0;
+        state.velocityY = 0;
+        state.velocityZ = 0;
+        state.targetX = state.rotationX;
+        state.targetY = state.rotationY;
+        state.targetZ = state.rotationZ;
+        state.returnDelay = 0;
+        state.returning = false;
+        delete card.dataset.modelDragged;
+        try {
+          modelCanvas.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Pointer capture is optional in older browsers.
+        }
+      });
+
+      modelCanvas.addEventListener("pointermove", (event) => {
+        if (!state.dragging || event.pointerId !== state.pointerId) return;
+        const movementX = event.clientX - state.lastPointerX;
+        const movementY = event.clientY - state.lastPointerY;
+        state.lastPointerX = event.clientX;
+        state.lastPointerY = event.clientY;
+        state.dragDistance += Math.hypot(movementX, movementY);
+        if (!state.activeDrag && state.dragDistance > 4) {
+          state.activeDrag = true;
+          card.classList.add("is-dragging-model");
+          modelCanvas.classList.add("is-dragging");
+          if (hintText) hintText.textContent = "ROTATING 360°";
+        }
+        if (!state.activeDrag) return;
+        state.targetY -= movementX * 0.0125;
+        state.targetX = Math.max(-0.58, Math.min(0.58, state.targetX + movementY * 0.0065));
+        state.targetZ = Math.max(-0.14, Math.min(0.14, state.targetZ + movementX * 0.001 + movementY * 0.0012));
+      });
+
+      function finishModelPointer(event) {
+        if (!state.dragging || event.pointerId !== state.pointerId) return;
+        const wasActiveDrag = state.activeDrag;
+        state.dragging = false;
+        state.activeDrag = false;
+        state.pointerId = null;
+        card.classList.remove("is-dragging-model");
+        modelCanvas.classList.remove("is-dragging");
+        if (hintText) hintText.textContent = "DRAG TO ROTATE";
+        if (state.dragDistance > 6) card.dataset.modelDragged = "true";
+        state.returnDelay = wasActiveDrag ? 0.72 : 0.08;
+        state.returning = false;
+        try {
+          if (modelCanvas.hasPointerCapture(event.pointerId)) modelCanvas.releasePointerCapture(event.pointerId);
+        } catch (error) {
+          // Ignore browsers that automatically release capture.
+        }
+        window.setTimeout(() => {
+          if (card.dataset.modelDragged === "true") delete card.dataset.modelDragged;
+        }, 90);
+      }
+
+      modelCanvas.addEventListener("pointerup", finishModelPointer);
+      modelCanvas.addEventListener("pointercancel", finishModelPointer);
+      modelCanvas.addEventListener("lostpointercapture", finishModelPointer);
+
+      modelCanvas.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (!["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key)) return;
+        event.preventDefault();
+        state.returning = false;
+        state.returnDelay = 0.6;
+        if (key === "arrowleft") state.targetY -= 0.24;
+        if (key === "arrowright") state.targetY += 0.24;
+        if (key === "arrowup") state.targetX = Math.max(-0.58, state.targetX - 0.16);
+        if (key === "arrowdown") state.targetX = Math.min(0.58, state.targetX + 0.16);
+      });
+
+      function renderMechanicalModel(now) {
+        drawMechanicalModel(now);
+        window.requestAnimationFrame(renderMechanicalModel);
+      }
+
+      resizeModelCanvas();
+      if ("ResizeObserver" in window) new ResizeObserver(resizeModelCanvas).observe(modelCanvas);
+      window.requestAnimationFrame(renderMechanicalModel);
+      document.documentElement.dataset.mechanicalModelReady = "true";
+    } catch (error) {
+      console.warn("Mechanical 3D viewer switched to static fallback.", error);
+      shell.classList.add("is-static");
+      if (context) {
+        context.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    }
+  }
+
   function initMechanicalCard() {
     const card = document.querySelector(".project--mechanical");
     if (!card) return;
 
+    initMechanicalViewer(card);
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     card.addEventListener("click", (event) => {
+      if (card.dataset.modelDragged === "true") {
+        delete card.dataset.modelDragged;
+        return;
+      }
       if (event.target.closest("a")) return;
       if (!canHover) card.classList.toggle("is-expanded");
     });

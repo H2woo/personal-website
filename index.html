@@ -171,11 +171,17 @@
 
         <article class="project project--mechanical" tabindex="0" aria-labelledby="mechanical-title" aria-describedby="mechanical-summary">
           <div class="project__visual mechanical-card">
+            <canvas
+              id="mechanical-canvas"
+              class="mechanical-card__model mechanical-card__canvas"
+              role="application"
+              tabindex="0"
+              aria-label="可拖动 360 度旋转的小智机械手 3D 模型。横向拖动旋转，松手带惯性并缓慢回正，也可以使用方向键旋转。"
+            ></canvas>
             <img
-              class="mechanical-card__model"
+              class="mechanical-card__model mechanical-card__fallback"
               src="assets/projects/mechanical-hand.webp"
               alt="小智机械手 SolidWorks 装配体渲染图，包含底座、连接件、爪腕、爪子和螺栓"
-              loading="lazy"
               width="1600"
               height="1100"
             >
@@ -210,7 +216,7 @@
             </div>
 
             <div class="mechanical-card__hint" aria-hidden="true">
-              <span>HOVER TO INSPECT</span>
+              <span>DRAG TO ROTATE</span>
               <i>+</i>
             </div>
           </div>
@@ -279,6 +285,7 @@
     </section>
   </main>
 
+  <script src="assets/models/mechanical-mesh.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
