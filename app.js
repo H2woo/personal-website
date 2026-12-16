@@ -16,6 +16,36 @@
   const ringZTiltLimit = (10 * Math.PI) / 180;
   const ringZInteractionLimit = ringZTiltLimit - 0.014;
 
+  function initMechanicalCard() {
+    const card = document.querySelector(".project--mechanical");
+    if (!card) return;
+
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
+      if (!canHover) card.classList.toggle("is-expanded");
+    });
+
+    card.addEventListener("keydown", (event) => {
+      if (event.target !== card) return;
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        card.classList.toggle("is-expanded");
+      }
+      if (event.key === "Escape") {
+        card.classList.remove("is-expanded");
+        card.blur();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!canHover && !card.contains(event.target)) {
+        card.classList.remove("is-expanded");
+      }
+    });
+  }
+
   function createIceDust() {
     if (!dustLayer || reducedMotion) return;
 
@@ -935,6 +965,7 @@
   }
 
   createIceDust();
+  initMechanicalCard();
   updateClock();
   window.setInterval(updateClock, 1000);
 
