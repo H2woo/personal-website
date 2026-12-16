@@ -5,7 +5,9 @@
 ## 当前分支内容
 
 - `index.html` / `styles.css` / `app.js`：单页首页（环形轨道排版 + Three.js 机械手 + 项目卡片）
+- 02 / ABOUT：两屏页式设计（P.01 个人档案 + 美利达挑战者300 车卡；P.02 身体记录 10 条游泳/骑行 ledger + 筛选 + 原始截图灯箱），样式与首页共用冰蓝 / CRT 视觉
 - `assets/models/`：`mechanical-hand.glb`、`06.glb`、`mechanical-mesh.js`
+- `assets/sports/`：运动记录原始截图（720w WebP + 230w 缩略图）与抠图描边的自行车 `bike-outlined.webp`
 - `assets/projects/`：五个项目素材包（截图 PNG/WebP + `README.md` 实现流程）
   - `project-01-traffic/` 宁波交通执法系统
   - `project-02-live2d/` 小智 Live2D 数字人

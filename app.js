@@ -651,7 +651,7 @@
 
   function paintRingWordmark(textureCanvas) {
     const drawingContext = textureCanvas.getContext("2d");
-    const phrase = "LIN YU® · CREATIVE DEVELOPER · ";
+    const phrase = "LIU HC® · CREATIVE DEVELOPER · ";
     let fontSize = 158;
     const maximumWidth = ringTextureSize.width - 220;
 
@@ -1337,4 +1337,138 @@
     fallback.hidden = false;
     interactionHint.textContent = "静态笑脸模式";
   }
+})();
+
+
+/* 02 / ABOUT — body log: lightbox + filters */
+(() => {
+  "use strict";
+  if (!document.querySelector(".about-page")) return;
+  const BASE = "assets/sports/records/";
+      const SHOTS = [
+        {
+          sport: "SWIM 01", title: "泳池游泳", when: "2025.07.04 · 19:17", file: "swim-01-2025-07-04.webp",
+          rows: [["距离", "1,150 m"], ["用时", "00:27:46"], ["平均配速", "2'25\" / 100 m"], ["平均心率", "132 次/分"], ["SWOLF", "100"], ["划水次数", "639 次"], ["总消耗", "336 kcal"]],
+          note: "蛙泳 · 50 米泳池 · 23 趟 · 划水频率 23 次/分。最快配速与最佳 SWOLF 都在这条。"
+        },
+        {
+          sport: "SWIM 02", title: "泳池游泳", when: "2025.07.12 · 18:12", file: "swim-02-2025-07-12.webp",
+          rows: [["距离", "1,200 m"], ["用时", "00:31:41"], ["平均配速", "2'38\" / 100 m"], ["平均心率", "133 次/分"], ["SWOLF", "106"], ["划水次数", "669 次"], ["总消耗", "361 kcal"]],
+          note: "蛙泳 · 50 米泳池 · 24 趟 · 划水频率 21 次/分。四条里最远的一次，也是配速最慢的一次。"
+        },
+        {
+          sport: "SWIM 03", title: "泳池游泳", when: "2025.07.18 · 18:37", file: "swim-03-2025-07-18.webp",
+          rows: [["距离", "1,100 m"], ["用时", "00:27:15"], ["平均配速", "2'29\" / 100 m"], ["平均心率", "135 次/分"], ["SWOLF", "101"], ["划水次数", "594 次"], ["总消耗", "320 kcal"]],
+          note: "蛙泳 · 50 米泳池 · 22 趟 · 划水频率 21 次/分。比最快配速慢 4 秒。"
+        },
+        {
+          sport: "SWIM 04", title: "泳池游泳", when: "2026.07.21 · 18:05", file: "swim-04-2026-07-21.webp",
+          rows: [["距离", "1,050 m"], ["用时", "00:27:18"], ["平均配速", "2'36\" / 100 m"], ["平均心率", "133 次/分"], ["SWOLF", "101"], ["划水次数", "519 次"], ["总消耗", "279 kcal"]],
+          note: "蛙泳 · 50 米泳池 · 21 趟 · 划水频率 19 次/分 · 活动热量 239 kcal。隔了一年，又回到泳池。"
+        },
+        {
+          sport: "RIDE 01", title: "户外骑行", when: "2026.11.03 · 13:20", file: "ride-01-2026-11-03.webp",
+          rows: [["距离", "5.55 km"], ["用时", "00:21:12"], ["平均速度", "15.71 km/h"], ["平均心率", "138 bpm"], ["训练负荷", "20（低）"], ["平均功率", "58 W"], ["平均踏频", "62 rpm"], ["累计爬升", "10.8 m"], ["总消耗", "179 kcal"]],
+          note: "上坡 2% / 下坡 -2% · 下降 22.5 m。11 月的第一趟。"
+        },
+        {
+          sport: "RIDE 02", title: "户外骑行", when: "2026.11.05 · 13:37", file: "ride-02-2026-11-05.webp",
+          rows: [["距离", "5.67 km"], ["用时", "00:22:30"], ["平均速度", "15.12 km/h"], ["平均心率", "139 bpm"], ["训练负荷", "32（低）"], ["平均功率", "59 W"], ["平均踏频", "63 rpm"], ["累计爬升", "10.4 m"], ["总消耗", "196 kcal"]],
+          note: "上坡 2% / 下坡 -2% · 下降 20.7 m。六条里均速最慢的一次，耗时也最长。"
+        },
+        {
+          sport: "RIDE 03", title: "户外骑行", when: "2026.11.11 · 13:06", file: "ride-03-2026-11-11.webp",
+          rows: [["距离", "5.90 km"], ["用时", "00:20:06"], ["平均速度", "17.61 km/h"], ["平均心率", "156 bpm"], ["训练负荷", "56（中）"], ["平均功率", "81 W"], ["平均踏频", "60 rpm"], ["累计爬升", "11.8 m"], ["总消耗", "212 kcal"]],
+          note: "上坡 1% / 下坡 -2% · 下降 22.2 m。最快均速、最远距离都在这一趟。"
+        },
+        {
+          sport: "RIDE 04", title: "户外骑行", when: "2026.11.23 · 08:14", file: "ride-04-2026-11-23.webp",
+          rows: [["距离", "5.48 km"], ["用时", "00:19:26"], ["平均速度", "16.92 km/h"], ["平均心率", "145 bpm"], ["训练负荷", "33（低）"], ["平均功率", "80 W"], ["平均踏频", "61 rpm"], ["累计爬升", "6.3 m"], ["总消耗", "177 kcal"]],
+          note: "上坡 0% / 下坡 0% · 下降 18.8 m。唯一一次早上八点多出门。"
+        },
+        {
+          sport: "RIDE 05", title: "户外骑行", when: "2026.11.24 · 13:14", file: "ride-05-2026-11-24.webp",
+          rows: [["距离", "5.42 km"], ["用时", "00:20:36"], ["平均速度", "15.79 km/h"], ["平均心率", "139 bpm"], ["训练负荷", "35（低）"], ["平均功率", "69 W"], ["平均踏频", "66 rpm"], ["累计爬升", "13.3 m"], ["总消耗", "191 kcal"]],
+          note: "上坡 1% / 下坡 -2% · 下降 22.1 m。爬升 13.3 米，是六条里最高的一条。"
+        },
+        {
+          sport: "RIDE 06", title: "户外骑行", when: "2026.11.27 · 17:49", file: "ride-06-2026-11-27.webp",
+          rows: [["距离", "5.44 km"], ["用时", "00:18:36"], ["平均速度", "17.55 km/h"], ["平均心率", "158 bpm"], ["训练负荷", "69（中）"], ["平均功率", "88 W"], ["平均踏频", "63 rpm"], ["累计爬升", "12.0 m"], ["总消耗", "206 kcal"]],
+          note: "上坡 2% / 下坡 -2% · 下降 7.0 m。最晚的一次，心率、功率和负荷都是六条里最高。"
+        }
+      ];
+  
+      /* ---------- Lightbox ---------- */
+      const lightbox = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lbImg");
+      const lbSport = document.getElementById("lbSport");
+      const lbCount = document.getElementById("lbCount");
+      const lbTitle = document.getElementById("lbTitle");
+      const lbWhen = document.getElementById("lbWhen");
+      const lbRows = document.getElementById("lbRows");
+      const lbNote = document.getElementById("lbNote");
+      let lbIndex = 0;
+      let lastFocus = null;
+  
+      function renderLightbox(i) {
+        lbIndex = (i + SHOTS.length) % SHOTS.length;
+        const s = SHOTS[lbIndex];
+        lbImg.src = BASE + s.file;
+        lbImg.alt = `${s.title} ${s.when} 原始截图`;
+        lbSport.textContent = s.sport;
+        lbCount.textContent = `${String(lbIndex + 1).padStart(2, "0")} / ${SHOTS.length}`;
+        lbTitle.textContent = s.title;
+        lbWhen.textContent = s.when;
+        lbRows.innerHTML = s.rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+        lbNote.textContent = s.note;
+      }
+  
+      function openLightbox(i) {
+        lastFocus = document.activeElement;
+        renderLightbox(i);
+        lightbox.classList.add("is-open");
+        lightbox.setAttribute("aria-hidden", "false");
+        document.body.classList.add("is-locked");
+        document.getElementById("lbClose").focus();
+      }
+  
+      function closeLightbox() {
+        lightbox.classList.remove("is-open");
+        lightbox.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("is-locked");
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+  
+      document.getElementById("lbClose").addEventListener("click", closeLightbox);
+      document.getElementById("lbPrev").addEventListener("click", () => renderLightbox(lbIndex - 1));
+      document.getElementById("lbNext").addEventListener("click", () => renderLightbox(lbIndex + 1));
+      lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+      document.addEventListener("keydown", (e) => {
+        if (!lightbox.classList.contains("is-open")) return;
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") renderLightbox(lbIndex - 1);
+        if (e.key === "ArrowRight") renderLightbox(lbIndex + 1);
+        if (e.key === "Tab") {
+          const focusables = lightbox.querySelectorAll("button");
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+  
+      document.querySelectorAll("[data-shot]").forEach((el) => {
+        el.addEventListener("click", () => openLightbox(Number(el.dataset.shot)));
+      });
+  
+      /* ---------- Filter (ALL / SWIM / RIDE) ---------- */
+      const filterButtons = [...document.querySelectorAll(".filters button")];
+      const rows = [...document.querySelectorAll(".row")];
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const kind = btn.dataset.filter;
+          filterButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          rows.forEach((r) => { r.hidden = !(kind === "all" || r.dataset.kind === kind); });
+        });
+      });
 })();
