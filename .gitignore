@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Cloudflare Wrangler local state
+.wrangler/
+.dev.vars
+
+# WorkBuddy project memory / local state
+.workbuddy/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+
+# Local preview artifacts
+*.miora

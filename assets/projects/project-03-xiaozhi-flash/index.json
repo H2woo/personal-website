@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "chip_model": "esp32s3",
+  "hide_subtitle": false,
+  "display_config": {
+    "width": 240,
+    "height": 240,
+    "monochrome": false,
+    "color": "RGB565"
+  },
+  "skin": {
+    "light": {
+      "text_color": "#000000",
+      "background_color": "#f8f7f7"
+    },
+    "dark": {
+      "text_color": "#000000",
+      "background_color": "#ffffff"
+    }
+  },
+  "emoji_collection": [
+    {
+      "name": "neutral",
+      "file": "emoji_cca4774e.gif"
+    },
+    {
+      "name": "happy",
+      "file": "emoji_75f0485e.gif"
+    },
+    {
+      "name": "laughing",
+      "file": "emoji_af57cf5f.gif"
+    },
+    {
+      "name": "funny",
+      "file": "emoji_30d8cdba.gif"
+    },
+    {
+      "name": "sad",
+      "file": "emoji_2433abeb.gif"
+    },
+    {
+      "name": "angry",
+      "file": "emoji_ee8aa37d.gif"
+    },
+    {
+      "name": "crying",
+      "file": "emoji_b18674d7.gif"
+    },
+    {
+      "name": "loving",
+      "file": "emoji_0c5de689.gif"
+    },
+    {
+      "name": "embarrassed",
+      "file": "emoji_3531b98a.gif"
+    },
+    {
+      "name": "surprised",
+      "file": "emoji_1765e996.gif"
+    },
+    {
+      "name": "shocked",
+      "file": "emoji_0de8a767.gif"
+    },
+    {
+      "name": "thinking",
+      "file": "emoji_615c5640.gif"
+    },
+    {
+      "name": "winking",
+      "file": "emoji_651815f6.gif"
+    },
+    {
+      "name": "cool",
+      "file": "emoji_002259e3.gif"
+    },
+    {
+      "name": "relaxed",
+      "file": "emoji_e0806c52.gif"
+    },
+    {
+      "name": "delicious",
+      "file": "emoji_ef0f50d8.gif"
+    },
+    {
+      "name": "kissy",
+      "file": "emoji_4d8181f7.gif"
+    },
+    {
+      "name": "confident",
+      "file": "emoji_fd08c35d.gif"
+    },
+    {
+      "name": "sleepy",
+      "file": "emoji_2ddb1571.gif"
+    },
+    {
+      "name": "silly",
+      "file": "emoji_fad3711d.gif"
+    },
+    {
+      "name": "confused",
+      "file": "emoji_c3057e92.gif"
+    }
+  ]
+}
