@@ -27,9 +27,11 @@ python -m http.server 8080
 
 ## 部署到 Cloudflare
 
-当前分支为静态资源 Worker（，名称 ， 排除草稿、文档与本地配置）：
+当前分支为静态资源 Worker（`wrangler.jsonc`，名称 `personal-website`，`.assetsignore` 排除草稿、文档与本地配置）：
 
-
+```bash
+npx wrangler deploy --message "<本次更新说明>"
+```
 
 线上地址：https://personal-website.ch1l.workers.dev/
 
