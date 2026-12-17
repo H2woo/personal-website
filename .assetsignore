@@ -1,0 +1,13 @@
+# Cloudflare Workers static assets ignore list (gitignore syntax)
+.git
+.gitignore
+.wrangler
+.workbuddy
+.dev.vars
+node_modules
+design-drafts
+docs
+README.md
+wrangler.jsonc
+.assetsignore
+*.miora

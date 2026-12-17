@@ -24,6 +24,15 @@
 python -m http.server 8080
 ```
 
+
+## 部署到 Cloudflare
+
+当前分支为静态资源 Worker（，名称 ， 排除草稿、文档与本地配置）：
+
+
+
+线上地址：https://personal-website.ch1l.workers.dev/
+
 ## 其它分支
 
 - `main`：六页站版本（`/about/`、`/projects/`、`/sports/`、`/ai-covers/`、`/contact/`、`/words/`），包含 Worker + D1 WordLab 代码。
