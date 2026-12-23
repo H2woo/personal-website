@@ -10,4 +10,8 @@ docs
 README.md
 wrangler.jsonc
 .assetsignore
+worker.js
+db
+package.json
+package-lock.json
 *.miora

@@ -2519,6 +2519,68 @@ button {
   transform: rotate(45deg);
 }
 
+.contact__aux {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.8rem;
+  padding: 0.85rem 1rem 0.85rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 350ms var(--ease), background 250ms ease, border-color 250ms ease;
+}
+
+.contact__aux:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.8);
+  border-color: var(--ink);
+}
+
+.contact__aux__no {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--acid);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+
+.contact__aux__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  line-height: 1.2;
+}
+
+.contact__aux__copy .micro-label {
+  font-size: 0.56rem;
+  color: var(--cobalt);
+}
+
+.contact__aux__copy strong {
+  font-family: var(--display);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.contact__aux__arrow {
+  margin-left: 0.6rem;
+  font-size: 1.1rem;
+  transition: transform 350ms var(--ease);
+}
+
+.contact__aux:hover .contact__aux__arrow {
+  transform: translate(0.2rem, -0.2rem);
+}
+
 .site-footer {
   display: flex;
   justify-content: space-between;
